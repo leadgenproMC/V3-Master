@@ -1,0 +1,14 @@
+[build]
+  command = "pnpm run build"
+
+[build.environment]
+  NEXT_TELEMETRY_DISABLED = "1"
+
+[functions]
+  directory = "apps/frontend/netlify/functions"
+
+[functions."daily-cron"]
+  schedule = "0 * * * *"
+
+[functions."promotion-monthly"]
+  schedule = "0 * * * *"

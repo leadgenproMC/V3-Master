@@ -1,0 +1,59 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Node.js
+node_modules/
+.pnpm-store/
+
+# Next.js and build outputs
+.next/
+out/
+dist/
+build/
+coverage/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+ENV/
+
+# Logs and temporary files
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+*.tmp
+*.temp
+
+# Operating system and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Backups y variantes de desarrollo (FASE 7.2.5)
+*.bak
+*.bak-*
+*.bak_*
+*.backup-*
+*.prepatch-*
+*.pre-*
+*.before-*
+*.tmp-recovery
+*.0wa
+fix_rbac.js
+rewrite_rbac.js
+cloud-backup.mjs
+cloud-backup.mjs.map
+database-backup.mjs
+database-backup.mjs.map
+temp_measure/
+_backup-*/
+FlowCanvas.tsx.*

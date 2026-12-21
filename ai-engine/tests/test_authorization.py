@@ -32,9 +32,16 @@ _main_module._SUPABASE_ANON_KEY = "test-anon-key"
 
 
 @pytest.fixture(autouse=True)
-def _ensure_supabase_anon_key():
+def _ensure_supabase_anon_key(monkeypatch):
+    from types import SimpleNamespace
     import main as _m
     _m._SUPABASE_ANON_KEY = "test-anon-key"
+    monkeypatch.setattr(_m, "AI_PROVIDER", "ollama")
+    monkeypatch.setattr(
+        _m,
+        "ollama",
+        SimpleNamespace(chat=AsyncMock()),
+    )
 
 VALID_UUID = "12345678-1234-1234-1234-123456789012"
 
@@ -580,7 +587,7 @@ def test_analyze_ollama_error_sanitizes_internal_details(client):
         )
     assert response.status_code == 502
     body = response.json()
-    assert body["detail"] == "OLLAMA_REQUEST_FAILED"
+    assert body["detail"] == "AI_PROVIDER_REQUEST_FAILED"
     # No debe contener detalles internos, URLs privadas ni credenciales
     assert "127.0.0.1" not in body["detail"]
     assert "11434" not in body["detail"]

@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from typing import Literal
 
 from ollama_client import OllamaClient
+from cloudflare_client import CloudflareAIClient
 from jose import jwt, jwk
 from jose.exceptions import ExpiredSignatureError, JWTClaimsError, JOSEError
 
@@ -26,7 +27,11 @@ class JWKSUnavailableError(Exception):
 
 app = FastAPI(title="LeadGenPro AI Engine", version="1.0.0")
 
-ollama = OllamaClient()
+AI_PROVIDER = os.getenv("AI_PROVIDER", "cloudflare").strip().lower()
+if AI_PROVIDER not in {"cloudflare", "ollama"}:
+    raise RuntimeError("AI_PROVIDER debe ser cloudflare u ollama")
+cloudflare = CloudflareAIClient() if AI_PROVIDER == "cloudflare" else None
+ollama = OllamaClient() if AI_PROVIDER == "ollama" else None
 
 _MANUAL_PATH = Path(__file__).resolve().parent / "AI_TRAINING_MANUAL_CONDENSED.md"
 
@@ -56,10 +61,25 @@ _JWT_ISSUER = f"{_SUPABASE_URL}/auth/v1"
 _JWT_AUDIENCE = "authenticated"
 
 
+def _validate_runtime_configuration() -> None:
+    if not _SUPABASE_ANON_KEY:
+        raise RuntimeError("SUPABASE_CONFIGURATION_MISSING")
+    if AI_PROVIDER == "cloudflare":
+        if cloudflare is None:
+            raise RuntimeError("AI_PROVIDER_NOT_INITIALIZED")
+        cloudflare.validate_configuration()
+    elif AI_PROVIDER == "ollama":
+        if ollama is None:
+            raise RuntimeError("AI_PROVIDER_NOT_INITIALIZED")
+        if not ollama.base_url or not ollama.model:
+            raise RuntimeError("OLLAMA_CONFIGURATION_MISSING")
+        if ollama.timeout <= 0:
+            raise RuntimeError("OLLAMA_CONFIGURATION_INVALID")
+    else:
+        raise RuntimeError("AI_PROVIDER_UNSUPPORTED")
 @app.on_event("startup")
 async def _validate_startup_configuration() -> None:
-    if not _SUPABASE_ANON_KEY:
-        raise RuntimeError("SUPABASE_ANON_KEY is required")
+    _validate_runtime_configuration()
 
 
 _REQUIRED_JWK_KEY_FIELDS: set[str] = {"kid", "kty", "use", "alg"}
@@ -778,11 +798,22 @@ async def analyze(
 
     # 13. Llamada a Ollama (solo después de pasar todos los controles de autorización)
     try:
-        content = await ollama.chat(messages=messages, temperature=0.2, stream=False)
+        if AI_PROVIDER == "cloudflare":
+            content = await cloudflare.chat(
+                messages=messages,
+                temperature=0.2,
+                stream=False,
+            )
+        else:
+            content = await ollama.chat(
+                messages=messages,
+                temperature=0.2,
+                stream=False,
+            )
     except Exception as exc:
         raise HTTPException(
             status_code=502,
-            detail="OLLAMA_REQUEST_FAILED",
+            detail="AI_PROVIDER_REQUEST_FAILED",
         ) from exc
 
     # 14. Devolución de respuesta
@@ -806,8 +837,26 @@ async def capabilities() -> Dict[str, List[str]]:
 async def health() -> Dict[str, str]:
     return {
         "status": "ok",
-        "provider": "ollama",
-        "model": os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b"),
+        "provider": AI_PROVIDER,
+        "model": (
+            os.getenv("CLOUDFLARE_AI_MODEL", "@cf/zai-org/glm-4.7-flash")
+            if AI_PROVIDER == "cloudflare"
+            else os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b")
+        ),
+    }
+
+@app.get("/ready")
+async def readiness() -> Dict[str, str]:
+    try:
+        _validate_runtime_configuration()
+    except (RuntimeError, ValueError):
+        raise HTTPException(
+            status_code=503,
+            detail="AI_PROVIDER_NOT_READY",
+        )
+    return {
+        "status": "ready",
+        "provider": AI_PROVIDER,
     }
 
 

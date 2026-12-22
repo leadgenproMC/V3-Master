@@ -20,6 +20,7 @@ from typing import Literal
 from ollama_client import OllamaClient
 from cloudflare_client import CloudflareAIClient
 from tavily_client import TavilyClient, TavilySearchError
+from provider_diagnostics import router as provider_diagnostics_router
 from jose import jwt, jwk
 from jose.exceptions import ExpiredSignatureError, JWTClaimsError, JOSEError
 
@@ -30,6 +31,7 @@ class JWKSUnavailableError(Exception):
     """Se lanza cuando no se puede alcanzar el JWKS de Supabase para verificar la firma."""
 
 app = FastAPI(title="LeadGenPro AI Engine", version="1.0.0")
+app.include_router(provider_diagnostics_router)
 
 AI_PROVIDER = os.getenv("AI_PROVIDER", "cloudflare").strip().lower()
 if AI_PROVIDER not in {"cloudflare", "ollama"}:

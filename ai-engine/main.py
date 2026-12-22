@@ -3,7 +3,10 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import time
 import uuid
+from collections import deque
+from math import ceil
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlencode
@@ -16,6 +19,7 @@ from typing import Literal
 
 from ollama_client import OllamaClient
 from cloudflare_client import CloudflareAIClient
+from tavily_client import TavilyClient, TavilySearchError
 from jose import jwt, jwk
 from jose.exceptions import ExpiredSignatureError, JWTClaimsError, JOSEError
 
@@ -411,6 +415,30 @@ async def _check_ai_entitlement(access_token: str, workspace_id: str) -> None:
     features = PLAN_FEATURE_MAP.get(effective_plan, [])
     if AI_GENERATE_FEATURE not in features:
         raise HTTPException(status_code=403, detail="AI_FEATURE_NOT_ENABLED")
+
+PUBLIC_EMAIL_SEARCH_FEATURE = "markets.research"
+async def _check_public_email_search_entitlement(
+    access_token: str, workspace_id: str
+) -> None:
+    billing = await _get_workspace_billing(access_token, workspace_id)
+    if billing is None:
+        raise HTTPException(
+            status_code=403,
+            detail="PUBLIC_EMAIL_SEARCH_FEATURE_NOT_ENABLED",
+        )
+    plan = billing.get("plan", "free")
+    subscription_status = billing.get("subscription_status")
+    effective_plan = _compute_effective_plan(plan, subscription_status)
+    features = PLAN_FEATURE_MAP.get(effective_plan, [])
+    required_features = {
+        AI_GENERATE_FEATURE,
+        PUBLIC_EMAIL_SEARCH_FEATURE,
+    }
+    if not required_features.issubset(set(features)):
+        raise HTTPException(
+            status_code=403,
+            detail="PUBLIC_EMAIL_SEARCH_FEATURE_NOT_ENABLED",
+        )
 
 
 VALID_CAPABILITIES: List[str] = [
@@ -828,6 +856,157 @@ async def analyze(
     )
 
 
+PUBLIC_EMAIL_SEARCH_CAPABILITY = "ai.research"
+
+def _positive_int_env(name: str, default: int) -> int:
+    raw_value = os.getenv(name, str(default))
+    try:
+        value = int(raw_value)
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError(f"{name}_INVALID") from exc
+    if value <= 0:
+        raise RuntimeError(f"{name}_INVALID")
+    return value
+PUBLIC_EMAIL_SEARCH_MAX_REQUESTS = _positive_int_env(
+    "PUBLIC_EMAIL_SEARCH_MAX_REQUESTS", 10
+)
+PUBLIC_EMAIL_SEARCH_WINDOW_SECONDS = _positive_int_env(
+    "PUBLIC_EMAIL_SEARCH_WINDOW_SECONDS", 3600
+)
+class InMemoryPublicEmailRateLimiter:
+    """In-memory sliding-window limit per user and workspace."""
+    def __init__(self, max_requests: int, window_seconds: int):
+        if max_requests <= 0 or window_seconds <= 0:
+            raise ValueError("RATE_LIMIT_CONFIGURATION_INVALID")
+        self.max_requests = max_requests
+        self.window_seconds = window_seconds
+        self._requests: dict[tuple[str, str], deque[float]] = {}
+        self._lock = asyncio.Lock()
+        self._clock = time.monotonic
+    async def consume(self, user_id: str, workspace_id: str) -> None:
+        key = (user_id, workspace_id)
+        async with self._lock:
+            now = self._clock()
+            # Elimina ventanas caducadas para evitar conservar claves antiguas.
+            for existing_key in tuple(self._requests):
+                timestamps = self._requests[existing_key]
+                while (
+                    timestamps
+                    and now - timestamps[0] >= self.window_seconds
+                ):
+                    timestamps.popleft()
+                if not timestamps:
+                    del self._requests[existing_key]
+            timestamps = self._requests.setdefault(key, deque())
+            if len(timestamps) >= self.max_requests:
+                retry_after = max(
+                    1,
+                    ceil(
+                        self.window_seconds - (now - timestamps[0])
+                    ),
+                )
+                raise HTTPException(
+                    status_code=429,
+                    detail="PUBLIC_EMAIL_SEARCH_RATE_LIMIT_EXCEEDED",
+                    headers={"Retry-After": str(retry_after)},
+                )
+            timestamps.append(now)
+_PUBLIC_EMAIL_SEARCH_RATE_LIMITER = InMemoryPublicEmailRateLimiter(
+    max_requests=PUBLIC_EMAIL_SEARCH_MAX_REQUESTS,
+    window_seconds=PUBLIC_EMAIL_SEARCH_WINDOW_SECONDS,
+)
+class FindPublicEmailRequest(BaseModel):
+    workspace_id: str
+    company_name: str = Field(min_length=2, max_length=200)
+    website: Optional[str] = Field(default=None, max_length=300)
+@app.post("/find-public-email")
+async def find_public_email(
+    http_request: Request,
+    request: FindPublicEmailRequest,
+    authorization: Optional[str] = Header(None),
+) -> Dict[str, Any]:
+    # La búsqueda externa solo se permite después de validar todos los controles.
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="AI_AUTH_REQUIRED")
+    token = authorization[len("Bearer "):].strip()
+    payload, request_user_id = await _validate_supabase_jwt(token)
+    if not request_user_id:
+        raise HTTPException(status_code=401, detail="AI_AUTH_INVALID")
+    http_request.state.authenticated_user_id = request_user_id
+    workspace_id = request.workspace_id.strip() if request.workspace_id else ""
+    if not workspace_id:
+        raise HTTPException(status_code=400, detail="AI_WORKSPACE_ID_REQUIRED")
+    try:
+        uuid.UUID(workspace_id)
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail="AI_WORKSPACE_ID_INVALID")
+    workspace = await _get_workspace(token, workspace_id)
+    if workspace is None:
+        raise HTTPException(status_code=403, detail="WORKSPACE_ACCESS_DENIED")
+    member_role = await _get_workspace_member_role(token, workspace_id, request_user_id)
+    if member_role is None:
+        raise HTTPException(status_code=403, detail="WORKSPACE_ACCESS_DENIED")
+    org_member = await _get_organization_member(
+        token, workspace["organization_id"], request_user_id
+    )
+    if org_member is None:
+        raise HTTPException(status_code=403, detail="ORGANIZATION_ACCESS_DENIED")
+    await _check_public_email_search_entitlement(token, workspace_id)
+    # La ruta utiliza siempre ai.research; no acepta capacidades arbitrarias.
+    # VALID_CAPABILITIES es el registro de capacidades soportadas, no un
+    # sistema de permisos individuales.
+    if PUBLIC_EMAIL_SEARCH_CAPABILITY not in VALID_CAPABILITIES:
+        raise HTTPException(
+            status_code=503,
+            detail="PUBLIC_EMAIL_SEARCH_CAPABILITY_UNAVAILABLE",
+        )
+    if not request.company_name.strip():
+        raise HTTPException(status_code=400, detail="COMPANY_NAME_REQUIRED")
+    try:
+        normalized_website = TavilyClient.normalize_website(request.website)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="INVALID_WEBSITE_URL",
+        ) from exc
+    tavily_client = TavilyClient()
+    if not tavily_client.is_configured:
+        raise HTTPException(status_code=503, detail="PUBLIC_EMAIL_SEARCH_NOT_CONFIGURED")
+    await _PUBLIC_EMAIL_SEARCH_RATE_LIMITER.consume(
+        user_id=request_user_id,
+        workspace_id=workspace_id,
+    )
+    try:
+        matches = await tavily_client.search_public_emails(
+            company_name=request.company_name.strip(),
+            website=normalized_website,
+        )
+    except TavilySearchError as exc:
+        if str(exc) == "TAVILY_NOT_CONFIGURED":
+            raise HTTPException(
+                status_code=503, detail="PUBLIC_EMAIL_SEARCH_NOT_CONFIGURED"
+            ) from exc
+        raise HTTPException(
+            status_code=502, detail="PUBLIC_EMAIL_SEARCH_FAILED"
+        ) from exc
+    if not matches:
+        return {
+            "status": "not_found",
+            "email": None,
+            "source_url": None,
+            "evidence": None,
+            "verification_status": "not_found",
+            "matches": [],
+        }
+    first = matches[0]
+    return {
+        "status": "found",
+        "email": first["email"],
+        "source_url": first["source_url"],
+        "evidence": first["evidence"],
+        "verification_status": first["verification_status"],
+        "matches": matches,
+    }
 @app.get("/capabilities")
 async def capabilities() -> Dict[str, List[str]]:
     return {"capabilities": VALID_CAPABILITIES}

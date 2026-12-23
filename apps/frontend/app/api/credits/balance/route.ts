@@ -377,69 +377,141 @@ export async function GET(request: Request) {
   let nextPromotionGrantDate: string | null = null;
   let nextPromotionAmount: number | null = null;
 
+  let entitlement: {
+    id: string;
+    user_id: string;
+    promotion_id: string;
+    promotion_code: string;
+    promotion_rank: number | null;
+    started_at: string | null;
+    active: boolean;
+    expires_at: string | null;
+    promotions: unknown;
+  } | null = null;
+  let grantedPeriods: string[] = [];
+  let p1CreatedAt: string | null = null;
+
   if (user) {
     const {
-      data: promotionGrants,
-      error: promotionGrantsError,
+      data: entData,
+      error: entitlementError,
     } = await supabase
-      .from("user_promotion_grants")
-      .select("grant_month, amount")
-      .eq("user_id", context.userId)
-      .order("grant_month", { ascending: true });
+      .from("user_promotion_entitlements")
+      .select(`
+        id,
+        user_id,
+        promotion_id,
+        promotion_code,
+        promotion_rank,
+        started_at,
+        active,
+        expires_at,
+        promotions (
+          id,
+          code,
+          name,
+          monthly_credits,
+          duration_months,
+          starts_at,
+          ends_at
+        )
+      `)
+      .eq("user_id", user.id)
+      .eq("promotion_code", "FIRST_99_2026")
+      .eq("active", true)
+      .order("started_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
 
-    if (!promotionGrantsError && promotionGrants) {
-      const grantedMonths = new Set(
-        promotionGrants.map((g) => g.grant_month),
+    if (entitlementError) {
+      console.error("PROMOTION_ENTITLEMENT_FETCH_ERROR", entitlementError);
+      return Response.json(
+        { error: "PROMOTION_FETCH_FAILED", detail: "Error al consultar promoción" },
+        { status: 500 },
       );
+    }
 
+    entitlement = entData;
+
+    if (entitlement) {
       const {
-        data: entitlement,
-        error: entitlementError,
+        data: promotionGrants,
+        error: promotionGrantsError,
       } = await supabase
-        .from("user_promotion_entitlements")
-        .select(`
-          started_at,
-          promotions (
-            id,
-            code,
-            name,
-            monthly_credits,
-            duration_months,
-            starts_at,
-            ends_at
-          )
-        `)
-        .eq("user_id", user.id)
-        .eq("active", true)
-        .order("started_at", { ascending: true })
-        .limit(1)
-        .maybeSingle();
+        .from("user_promotion_grants")
+        .select("grant_month, amount, created_at")
+        .eq("promotion_entitlement_id", entitlement.id)
+        .order("grant_month", { ascending: true });
 
-      if (!entitlementError && entitlement) {
-        const promotionData =
-          Array.isArray(entitlement.promotions)
-            ? entitlement.promotions[0]
-            : entitlement.promotions;
-
-        const startedAt = entitlement.started_at
-          ? new Date(entitlement.started_at)
-          : null;
-        const durationMonths = promotionData?.duration_months ?? 0;
-        const monthlyCredits = promotionData?.monthly_credits ?? 0;
-
-        if (startedAt && durationMonths > 0 && monthlyCredits > 0) {
-          for (let i = 0; i < durationMonths; i++) {
-            const monthDate = new Date(startedAt);
-            monthDate.setMonth(monthDate.getMonth() + i);
-            const monthKey = monthDate.toISOString().split("T")[0].substring(0, 7);
-
-            if (!grantedMonths.has(monthKey)) {
-              nextPromotionGrantDate = `${monthKey}-01`;
-              nextPromotionAmount = monthlyCredits;
-              break;
-            }
+      if (!promotionGrantsError && promotionGrants) {
+        grantedPeriods = promotionGrants.map((g) => g.grant_month);
+        const p1Grant = promotionGrants.find((g) => g.grant_month === "P1");
+        if (p1Grant) {
+          p1CreatedAt = p1Grant.created_at ?? null;
+          if (!p1CreatedAt || Number.isNaN(new Date(p1CreatedAt).getTime())) {
+            console.error("PROMOTION_INVALID_P1_DATE", { p1CreatedAt });
+            return Response.json(
+              {
+                error: "PROMOTION_DATA_INVALID",
+                detail: "Fecha de concesión P1 inválida",
+              },
+              { status: 500 },
+            );
           }
+        } else {
+          p1CreatedAt = null;
         }
+      } else if (promotionGrantsError) {
+        console.error("PROMOTION_GRANTS_FETCH_ERROR", promotionGrantsError);
+        return Response.json(
+          { error: "PROMOTION_FETCH_FAILED", detail: "Error al consultar concesiones" },
+          { status: 500 },
+        );
+      }
+
+      const promotionData =
+        Array.isArray(entitlement.promotions)
+          ? entitlement.promotions[0]
+          : entitlement.promotions;
+      const monthlyCreditsRaw =
+        (promotionData as { monthly_credits?: number } | null)?.monthly_credits;
+      if (
+        typeof monthlyCreditsRaw !== "number" ||
+        !Number.isFinite(monthlyCreditsRaw) ||
+        monthlyCreditsRaw <= 0
+      ) {
+        return Response.json(
+          {
+            error: "PROMOTION_CONFIG_INVALID",
+            detail: "monthly_credits ausente o inválido para FIRST_99_2026",
+          },
+          { status: 500 },
+        );
+      }
+    }
+  }
+
+  if (entitlement && p1CreatedAt) {
+    const grantedSet = new Set(grantedPeriods);
+    const promotionData =
+      Array.isArray(entitlement.promotions)
+        ? entitlement.promotions[0]
+        : entitlement.promotions;
+    const monthlyCredits = (promotionData as { monthly_credits?: number })?.monthly_credits as number;
+
+    for (let n = 0; n < 6; n++) {
+      const period = `P${n + 1}`;
+      if (!grantedSet.has(period)) {
+        const anchor = new Date(p1CreatedAt);
+        const target = new Date(
+          anchor.getTime() + n * 30 * 24 * 60 * 60 * 1000,
+        );
+        const year = target.getUTCFullYear();
+        const month = String(target.getUTCMonth() + 1).padStart(2, "0");
+        const day = String(target.getUTCDate()).padStart(2, "0");
+        nextPromotionGrantDate = `${year}-${month}-${day}`;
+        nextPromotionAmount = monthlyCredits;
+        break;
       }
     }
   }
@@ -456,62 +528,29 @@ export async function GET(request: Request) {
 
   let promotion = null;
 
-  if (user) {
-    const {
-      data: entitlement,
-      error: entitlementError,
-    } = await supabase
-      .from("user_promotion_entitlements")
-      .select(`
-        id,
-        user_id,
-        promotion_id,
-        promotion_rank,
-        started_at,
-        active,
-        promotions (
-          id,
-          code,
-          name,
-          monthly_credits,
-          duration_months,
-          starts_at,
-          ends_at
-        )
-      `)
-      .eq("user_id", user.id)
-      .eq("active", true)
-      .order("started_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
+  if (entitlement) {
+    const promotionData =
+      Array.isArray(entitlement.promotions)
+        ? entitlement.promotions[0]
+        : entitlement.promotions;
 
-    if (entitlementError) {
-      return Response.json(
-        { error: "PROMOTION_FETCH_FAILED", detail: entitlementError.message },
-        { status: 500 },
-      );
-    }
-
-    if (entitlement) {
-      const promotionData =
-        Array.isArray(entitlement.promotions)
-          ? entitlement.promotions[0]
-          : entitlement.promotions;
-
-      promotion = {
-        eligible: true,
-        id: entitlement.id,
-        code: promotionData?.code ?? null,
-        name: promotionData?.name ?? null,
-        promotionRank: entitlement.promotion_rank,
-        monthlyCredits: promotionData?.monthly_credits ?? null,
-        durationMonths: promotionData?.duration_months ?? null,
-        startedAt: entitlement.started_at,
-        expiresAt: promotionData?.ends_at ?? null,
-        nextGrantDate: nextPromotionGrantDate,
-        nextGrantAmount: nextPromotionAmount,
-      };
-    }
+    promotion = {
+      eligible: true,
+      id: entitlement.id,
+      code: (promotionData as { code?: string } | null)?.code ?? null,
+      name: (promotionData as { name?: string } | null)?.name ?? null,
+      promotionRank: entitlement.promotion_rank,
+      monthlyCredits:
+        (promotionData as { monthly_credits?: number } | null)
+          ?.monthly_credits ?? null,
+      durationMonths:
+        (promotionData as { duration_months?: number } | null)
+          ?.duration_months ?? null,
+      startedAt: entitlement.started_at,
+      expiresAt: entitlement.expires_at ?? null,
+      nextGrantDate: nextPromotionGrantDate,
+      nextGrantAmount: nextPromotionAmount,
+    };
   }
 
   return Response.json({

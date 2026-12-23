@@ -71,9 +71,9 @@ export interface UserPromotionGrant {
 
   grant_month: string;
 
-  credits: number;
+  amount: number;
 
-  granted_at: string | null;
+  created_at: string | null;
 
 }
 

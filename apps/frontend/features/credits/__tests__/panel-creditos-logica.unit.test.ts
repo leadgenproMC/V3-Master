@@ -112,44 +112,40 @@ function calcularProximaConcesionDiaria({
 
 // --- Próxima concesión promocional (FIRST_99_2026) ---
 //
-// Busca el primer mes dentro del período de duración que no esté
-// concedido en user_promotion_grants.
-// Las fechas se manejan como componentes locales (YYYY, MM) sin conversión
-// a UTC, para evitar desplazamientos de mes por zona horaria.
-function mesClaveLocal(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  return `${year}-${month}`;
-}
-
+// Busca el primer periodo P1–P6 que no esté concedido en
+// user_promotion_grants. La fecha de referencia es created_at del
+// registro P1. Cada periodo siguiente se calcula sumando intervalos
+// exactos de 30 días: Pn = P1.created_at + (n-1) × 30 días.
+// Las fechas se devuelven en UTC como YYYY-MM-DD.
 function calcularProximaConcesionPromocional({
-  mesesConcedidos,
-  startedAt,
-  durationMonths,
-  monthlyCredits,
+  periodosConcedidos,
+  p1CreatedAt,
+  montoCreditos,
 }: {
-  mesesConcedidos: string[]; // "YYYY-MM"
-  startedAt: string;
-  durationMonths: number;
-  monthlyCredits: number;
+  periodosConcedidos: string[]; // ["P1", "P2", ...]
+  p1CreatedAt?: string | null; // ISO timestamp de la concesión P1 (opcional)
+  montoCreditos: number;
 }): { fecha: string | null; monto: number | null } {
-  const inicio = new Date(startedAt);
-  // Normalizar a mediodía local para evitar desplazamientos por zona horaria
-  // al sumar meses (evita que un setMonth cruce al día anterior/siguiente).
-  inicio.setHours(12, 0, 0, 0);
+  const concedidos = new Set(periodosConcedidos);
 
-  const concedidos = new Set(mesesConcedidos);
+  if (!p1CreatedAt) {
+    return { fecha: null, monto: null };
+  }
 
-  for (let i = 0; i < durationMonths; i++) {
-    const mes = new Date(inicio);
-    mes.setMonth(inicio.getMonth() + i);
-    const clave = mesClaveLocal(mes);
+  const anchor = new Date(p1CreatedAt);
 
-    if (!concedidos.has(clave)) {
-      const primerDia = new Date(mes.getFullYear(), mes.getMonth(), 1);
+  for (let n = 0; n < 6; n++) {
+    const periodo = `P${n + 1}`;
+    if (!concedidos.has(periodo)) {
+      const target = new Date(
+        anchor.getTime() + n * 30 * 24 * 60 * 60 * 1000,
+      );
+      const year = target.getUTCFullYear();
+      const month = String(target.getUTCMonth() + 1).padStart(2, "0");
+      const day = String(target.getUTCDate()).padStart(2, "0");
       return {
-        fecha: `${primerDia.getFullYear()}-${String(primerDia.getMonth() + 1).padStart(2, "0")}-01`,
-        monto: monthlyCredits,
+        fecha: `${year}-${month}-${day}`,
+        monto: montoCreditos,
       };
     }
   }
@@ -472,49 +468,68 @@ describe("Panel de créditos — próxima concesión diaria", () => {
 });
 
 describe("Panel de créditos — próxima concesión promocional", () => {
-  it("Primer mes no concedido", () => {
+  const p1 = "2026-12-23T06:23:16.292406+00:00";
+  const p2 = "2027-01-22"; // P1 + 30 días
+  const p3 = "2027-02-21"; // P1 + 60 días
+  const p6 = "2027-05-22"; // P1 + 150 días
+
+  it("P1 concedido y P2 pendiente -> retorna P2 con 70 créditos", () => {
     const r = calcularProximaConcesionPromocional({
-      mesesConcedidos: ["2026-01"],
-      startedAt: "2026-01-15T00:00:00Z",
-      durationMonths: 6,
-      monthlyCredits: 70,
+      periodosConcedidos: ["P1"],
+      p1CreatedAt: p1,
+      montoCreditos: 70,
     });
-    assert.strictEqual(r.fecha, "2026-02-01");
+    assert.strictEqual(r.fecha, p2);
     assert.strictEqual(r.monto, 70);
   });
 
-  it("Todos los meses concedidos -> null", () => {
+  it("P1 y P2 concedidos, P3 pendiente -> retorna P3", () => {
     const r = calcularProximaConcesionPromocional({
-      mesesConcedidos: [
-        "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06",
-      ],
-      startedAt: "2026-01-15T00:00:00Z",
-      durationMonths: 6,
-      monthlyCredits: 70,
+      periodosConcedidos: ["P1", "P2"],
+      p1CreatedAt: p1,
+      montoCreditos: 70,
+    });
+    assert.strictEqual(r.fecha, p3);
+    assert.strictEqual(r.monto, 70);
+  });
+
+  it("Periodos concedidos de forma secuencial P1-P5 -> retorna P6", () => {
+    const r = calcularProximaConcesionPromocional({
+      periodosConcedidos: ["P1", "P2", "P3", "P4", "P5"],
+      p1CreatedAt: p1,
+      montoCreditos: 70,
+    });
+    assert.strictEqual(r.fecha, p6);
+    assert.strictEqual(r.monto, 70);
+  });
+
+  it("P1-P6 todos concedidos -> null", () => {
+    const r = calcularProximaConcesionPromocional({
+      periodosConcedidos: ["P1", "P2", "P3", "P4", "P5", "P6"],
+      p1CreatedAt: p1,
+      montoCreditos: 70,
     });
     assert.strictEqual(r.fecha, null);
     assert.strictEqual(r.monto, null);
   });
 
-  it("Sin concesiones -> primer mes", () => {
+  it("P1 no concedido y sin ancla verificable -> null", () => {
     const r = calcularProximaConcesionPromocional({
-      mesesConcedidos: [],
-      startedAt: "2026-03-10T00:00:00Z",
-      durationMonths: 6,
-      monthlyCredits: 70,
+      periodosConcedidos: ["P2", "P3"],
+      p1CreatedAt: null,
+      montoCreditos: 70,
     });
-    assert.strictEqual(r.fecha, "2026-03-01");
-    assert.strictEqual(r.monto, 70);
+    assert.strictEqual(r.fecha, null);
+    assert.strictEqual(r.monto, null);
   });
 
-  it("Mes intermedio no concedido", () => {
+  it("Intervalo exacto de 30 días cruza año y mes", () => {
     const r = calcularProximaConcesionPromocional({
-      mesesConcedidos: ["2026-01", "2026-03"],
-      startedAt: "2026-01-15T00:00:00Z",
-      durationMonths: 6,
-      monthlyCredits: 70,
+      periodosConcedidos: ["P1"],
+      p1CreatedAt: "2026-11-01T10:00:00.000Z",
+      montoCreditos: 70,
     });
-    assert.strictEqual(r.fecha, "2026-02-01");
+    assert.strictEqual(r.fecha, "2026-12-01");
     assert.strictEqual(r.monto, 70);
   });
 });

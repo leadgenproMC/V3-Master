@@ -426,34 +426,138 @@ describe("Créditos diarios del día — ventana horaria del usuario", () => {
 });
 
 // ============================================================
-// Caso 3: FIRST_99 diciembre 2026 → nextPromotionAmount = 70
+// Caso 3: FIRST_99 P1 concedido, P2 pendiente → 30 días exactos
 // ============================================================
 
 describe("FIRST_99 Workspace", () => {
-  it("debe retornar nextPromotionAmount = 70 para diciembre 2026", async () => {
-    const tableResults: Record<string, { data: any; error: any }> = {
+  const P1_CREATED_AT = "2026-12-23T06:23:16.292406+00:00";
+  const P2_DATE = "2027-01-22";
+  const P3_DATE = "2027-02-21";
+
+  const baseEntitlement = {
+    id: "ent-1",
+    user_id: TEST_USER_ID,
+    promotion_id: "promo-1",
+    promotion_rank: 1,
+    started_at: P1_CREATED_AT,
+    active: true,
+    expires_at: "2027-06-21T06:23:16.292406+00:00",
+    promotions: [{
+      id: "promo-1",
+      code: "FIRST_99_2026",
+      name: "Primera promoción 2026",
+      monthly_credits: 70,
+      duration_months: 6,
+      starts_at: P1_CREATED_AT,
+      ends_at: "2027-06-21T06:23:16.292406+00:00",
+    }],
+  };
+
+  function first99TableResults(
+    grants: Array<{ grant_month: string; amount: number; created_at: string | null }>,
+  ): Record<string, { data: any; error: any }> {
+    return {
       workspace_credits: { data: [{ id: TEST_WALLET_ID, balance: 140 }], error: null },
       credit_events: { data: [], error: null },
       daily_credit_grants: { data: [], error: null },
-      user_promotion_grants: { data: [], error: null },
+      user_promotion_grants: { data: grants, error: null },
       user_promotion_entitlements: {
-        data: {
-          id: "ent-1",
-          user_id: TEST_USER_ID,
-          promotion_id: "promo-1",
-          promotion_rank: 1,
-          started_at: "2026-12-01T00:00:00Z",
-          active: true,
-          promotions: [{
-            id: "promo-1",
-            code: "FIRST_99_2026",
-            name: "Primera promoción 2026",
-            monthly_credits: 70,
-            duration_months: 6,
-            starts_at: "2026-12-01T00:00:00Z",
-            ends_at: "2027-05-31T23:59:59Z",
-          }],
-        },
+        data: { ...baseEntitlement },
+        error: null,
+      },
+      personal_accounts: { data: { timezone: "UTC" }, error: null },
+    };
+  }
+
+  it("P1 concedido y P2 pendiente → retorna P2 fecha y 70 créditos", async () => {
+    const tableResults = first99TableResults([
+      { grant_month: "P1", amount: 70, created_at: P1_CREATED_AT },
+    ]);
+
+    mockedCreateSupabaseServerClient.mockReturnValue(createMockSupabase(tableResults));
+
+    const response = await GET(makeRequest(TEST_WORKSPACE_ID));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.nextPromotionAmount).toBe(70);
+    expect(body.nextPromotionGrantDate).toBe(P2_DATE);
+    expect(body.promotion.expiresAt).toBe("2027-06-21T06:23:16.292406+00:00");
+  });
+
+  it("P1 y P2 concedidos, P3 pendiente → retorna P3", async () => {
+    const tableResults = first99TableResults([
+      { grant_month: "P1", amount: 70, created_at: P1_CREATED_AT },
+      { grant_month: "P2", amount: 70, created_at: "2027-01-22T06:23:16.292406+00:00" },
+    ]);
+
+    mockedCreateSupabaseServerClient.mockReturnValue(createMockSupabase(tableResults));
+
+    const response = await GET(makeRequest(TEST_WORKSPACE_ID));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.nextPromotionAmount).toBe(70);
+    expect(body.nextPromotionGrantDate).toBe(P3_DATE);
+  });
+
+  it("P1-P6 todos concedidos → nextPromotionGrantDate null", async () => {
+    const tableResults = first99TableResults([
+      { grant_month: "P1", amount: 70, created_at: P1_CREATED_AT },
+      { grant_month: "P2", amount: 70, created_at: "2027-01-22T06:23:16.292406+00:00" },
+      { grant_month: "P3", amount: 70, created_at: "2027-02-21T06:23:16.292406+00:00" },
+      { grant_month: "P4", amount: 70, created_at: "2027-03-23T06:23:16.292406+00:00" },
+      { grant_month: "P5", amount: 70, created_at: "2027-04-22T06:23:16.292406+00:00" },
+      { grant_month: "P6", amount: 70, created_at: "2027-05-22T06:23:16.292406+00:00" },
+    ]);
+
+    mockedCreateSupabaseServerClient.mockReturnValue(createMockSupabase(tableResults));
+
+    const response = await GET(makeRequest(TEST_WORKSPACE_ID));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.nextPromotionAmount).toBe(null);
+    expect(body.nextPromotionGrantDate).toBe(null);
+  });
+
+  it("Intervalo exacto de 30 días cruza año y mes", async () => {
+    const p1Nov = "2026-11-01T10:00:00.000Z";
+    const tableResults = first99TableResults([
+      { grant_month: "P1", amount: 70, created_at: p1Nov },
+    ]);
+
+    mockedCreateSupabaseServerClient.mockReturnValue(createMockSupabase(tableResults));
+
+    const response = await GET(makeRequest(TEST_WORKSPACE_ID));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.nextPromotionGrantDate).toBe("2026-12-01");
+    expect(body.nextPromotionAmount).toBe(70);
+  });
+
+  it("Sin P1 y sin ancla verificable → nextPromotionGrantDate null", async () => {
+    const tableResults = first99TableResults([]);
+
+    mockedCreateSupabaseServerClient.mockReturnValue(createMockSupabase(tableResults));
+
+    const response = await GET(makeRequest(TEST_WORKSPACE_ID));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.nextPromotionGrantDate).toBe(null);
+    expect(body.nextPromotionAmount).toBe(null);
+  });
+
+  it("Error consultando user_promotion_grants → HTTP 500 PROMOTION_FETCH_FAILED", async () => {
+    const tableResults = {
+      workspace_credits: { data: [{ id: TEST_WALLET_ID, balance: 140 }], error: null },
+      credit_events: { data: [], error: null },
+      daily_credit_grants: { data: [], error: null },
+      user_promotion_grants: { data: null, error: { message: "DB connection failed" } },
+      user_promotion_entitlements: {
+        data: { ...baseEntitlement },
         error: null,
       },
       personal_accounts: { data: { timezone: "UTC" }, error: null },
@@ -464,9 +568,136 @@ describe("FIRST_99 Workspace", () => {
     const response = await GET(makeRequest(TEST_WORKSPACE_ID));
     const body = await response.json();
 
-    expect(response.status).toBe(200);
-    expect(body.nextPromotionAmount).toBe(70);
-    expect(body.nextPromotionGrantDate).toBe("2026-12-01");
+    expect(response.status).toBe(500);
+    expect(body.error).toBe("PROMOTION_FETCH_FAILED");
+    expect(body.nextPromotionGrantDate).toBeUndefined();
+    expect(body.nextPromotionAmount).toBeUndefined();
+  });
+
+  it("Promoción sin monthly_credits → HTTP 500 PROMOTION_CONFIG_INVALID", async () => {
+    const entitlementWithoutMonthlyCredits = {
+      ...baseEntitlement,
+      promotions: [{
+        ...baseEntitlement.promotions[0],
+        monthly_credits: undefined,
+      }],
+    };
+    const tableResults = {
+      workspace_credits: { data: [{ id: TEST_WALLET_ID, balance: 140 }], error: null },
+      credit_events: { data: [], error: null },
+      daily_credit_grants: { data: [], error: null },
+      user_promotion_grants: { data: [], error: null },
+      user_promotion_entitlements: {
+        data: entitlementWithoutMonthlyCredits,
+        error: null,
+      },
+      personal_accounts: { data: { timezone: "UTC" }, error: null },
+    };
+
+    mockedCreateSupabaseServerClient.mockReturnValue(createMockSupabase(tableResults));
+
+    const response = await GET(makeRequest(TEST_WORKSPACE_ID));
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(body.error).toBe("PROMOTION_CONFIG_INVALID");
+  });
+
+  it("monthly_credits igual a cero → HTTP 500 PROMOTION_CONFIG_INVALID", async () => {
+    const entitlementWithZeroCredits = {
+      ...baseEntitlement,
+      promotions: [{
+        ...baseEntitlement.promotions[0],
+        monthly_credits: 0,
+      }],
+    };
+    const tableResults = {
+      workspace_credits: { data: [{ id: TEST_WALLET_ID, balance: 140 }], error: null },
+      credit_events: { data: [], error: null },
+      daily_credit_grants: { data: [], error: null },
+      user_promotion_grants: { data: [], error: null },
+      user_promotion_entitlements: {
+        data: entitlementWithZeroCredits,
+        error: null,
+      },
+      personal_accounts: { data: { timezone: "UTC" }, error: null },
+    };
+
+    mockedCreateSupabaseServerClient.mockReturnValue(createMockSupabase(tableResults));
+
+    const response = await GET(makeRequest(TEST_WORKSPACE_ID));
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(body.error).toBe("PROMOTION_CONFIG_INVALID");
+  });
+
+  it("P1 con created_at inválido → no devuelve fecha promocional", async () => {
+    const tableResults = first99TableResults([
+      { grant_month: "P1", amount: 70, created_at: "fecha-invalida" },
+    ]);
+
+    mockedCreateSupabaseServerClient.mockReturnValue(createMockSupabase(tableResults));
+
+    const response = await GET(makeRequest(TEST_WORKSPACE_ID));
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(body.error).toBe("PROMOTION_DATA_INVALID");
+  });
+
+  it("P1 con created_at nulo → HTTP 500 PROMOTION_DATA_INVALID", async () => {
+    const tableResults = first99TableResults([
+      { grant_month: "P1", amount: 70, created_at: null },
+    ]);
+
+    mockedCreateSupabaseServerClient.mockReturnValue(createMockSupabase(tableResults));
+
+    const response = await GET(makeRequest(TEST_WORKSPACE_ID));
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(body.error).toBe("PROMOTION_DATA_INVALID");
+  });
+
+  it("P1 con created_at vacío → HTTP 500 PROMOTION_DATA_INVALID", async () => {
+    const tableResults = first99TableResults([
+      { grant_month: "P1", amount: 70, created_at: "" },
+    ]);
+
+    mockedCreateSupabaseServerClient.mockReturnValue(createMockSupabase(tableResults));
+
+    const response = await GET(makeRequest(TEST_WORKSPACE_ID));
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(body.error).toBe("PROMOTION_DATA_INVALID");
+  });
+
+  it("Error de Supabase con mensaje interno → no revela detalle al cliente", async () => {
+    const tableResults = {
+      workspace_credits: { data: [{ id: TEST_WALLET_ID, balance: 140 }], error: null },
+      credit_events: { data: [], error: null },
+      daily_credit_grants: { data: [], error: null },
+      user_promotion_grants: { data: null, error: { message: "internal SQL error: table pg_internal corrupted" } },
+      user_promotion_entitlements: {
+        data: { ...baseEntitlement },
+        error: null,
+      },
+      personal_accounts: { data: { timezone: "UTC" }, error: null },
+    };
+
+    mockedCreateSupabaseServerClient.mockReturnValue(createMockSupabase(tableResults));
+
+    const response = await GET(makeRequest(TEST_WORKSPACE_ID));
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(body.error).toBe("PROMOTION_FETCH_FAILED");
+    expect(body.detail).toBe("Error al consultar concesiones");
+    expect(body.detail).not.toContain("SQL");
+    expect(body.detail).not.toContain("table");
+    expect(body.detail).not.toContain("internal");
   });
 });
 

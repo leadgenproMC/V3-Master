@@ -55,6 +55,8 @@ export default function LoginForm() {
     };
   }, [locale]);
 
+  const t = dictionary?.auth ?? {};
+
   const supabase =
     useMemo(
       () => createClient(),
@@ -106,9 +108,7 @@ export default function LoginForm() {
 
     if (!email || !email.includes("@")) {
 
-      setError(
-        "Introduce un email válido."
-      );
+      setError(t.invalidEmail ?? "Introduce un email válido.");
 
       setSubmitting(false);
       return;
@@ -118,9 +118,7 @@ export default function LoginForm() {
 
     if (!password) {
 
-      setError(
-        "Introduce tu contraseña."
-      );
+      setError(t.requiredPassword ?? "Introduce tu contraseña.");
 
       setSubmitting(false);
       return;
@@ -166,8 +164,7 @@ export default function LoginForm() {
 
       if (!onboardingResponse.ok) {
 
-        let message =
-          "No se pudo preparar tu Workspace.";
+        let message = t.accountPreparationError ?? "No se pudo preparar tu Workspace.";
 
         try {
 
@@ -207,9 +204,7 @@ export default function LoginForm() {
 
       if (!workspaceId) {
 
-        setError(
-          "No se pudo obtener tu Workspace."
-        );
+        setError(t.workspaceError ?? "No se pudo obtener tu Workspace.");
 
         setStage("idle");
         setSubmitting(false);
@@ -240,9 +235,7 @@ export default function LoginForm() {
         error
       );
 
-      setError(
-        "Ha ocurrido un error inesperado."
-      );
+      setError(t.unexpectedError ?? "Ha ocurrido un error inesperado.");
 
       setStage("idle");
       setSubmitting(false);
@@ -255,12 +248,7 @@ export default function LoginForm() {
 
   }
 
-    const stageLabels: Record<LoginStage, string> = {
-    idle: "Entrar",
-    authenticating: "Autenticando...",
-    onboarding: "Preparando tu workspace...",
-    redirecting: "Redirigiendo...",
-  };
+    const stageLabels: Record<LoginStage, string> = { idle: t.login ?? "Entrar", authenticating: t.authenticating ?? "Autenticando...", onboarding: t.onboarding ?? "Preparando tu workspace...", redirecting: t.redirecting ?? "Redirigiendo..." };
 
   return (
 
@@ -278,9 +266,7 @@ export default function LoginForm() {
           font-semibold
           text-white
         "
-      >
-        Iniciar sesión
-      </h1>
+      >{t.loginTitle ?? "Iniciar sesión"}</h1>
 
 
       <input
@@ -290,7 +276,7 @@ export default function LoginForm() {
             e.target.value
           )
         }
-        placeholder="Email"
+        placeholder={t.emailPlaceholder ?? "Email"}
         autoComplete="email"
         className="
           w-full
@@ -320,7 +306,7 @@ export default function LoginForm() {
               e.target.value
             )
           }
-          placeholder="Contraseña"
+          placeholder={t.passwordPlaceholder ?? "Contraseña"}
           autoComplete="current-password"
           className="
           w-full
@@ -349,7 +335,7 @@ export default function LoginForm() {
           hover:text-white
           transition-colors
           "
-          aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+          aria-label={showPassword ? (t.hidePassword ?? "Ocultar contraseña") : (t.showPassword ?? "Mostrar contraseña")}
         >
 
           {showPassword ? (
@@ -445,11 +431,7 @@ export default function LoginForm() {
           text-zinc-300
           "
 
-        >
-
-          Recordar contraseña
-
-        </label>
+        >{t.rememberMe ?? "Recordar contraseña"}</label>
 
       </div>
 
@@ -473,9 +455,7 @@ export default function LoginForm() {
         "
       >
         {
-          stage !== "idle"
-            ? stageLabels[stage]
-            : "Entrar"
+          stage !== "idle" ? stageLabels[stage] : (t.login ?? "Entrar")
         }
       </button>
 
@@ -503,11 +483,7 @@ export default function LoginForm() {
           hover:text-white
         "
       >
-        {locale === "en"
-          ? "Forgot your password?"
-          : locale === "it"
-            ? "Hai dimenticato la password?"
-            : "¿Olvidaste tu contraseña?"}
+        {t.forgotPassword ?? (locale === "en" ? "Forgot your password?" : locale === "it" ? "Hai dimenticato la password?" : "¿Olvidaste tu contraseña?")}
       </Link>
 
       <Link
@@ -518,9 +494,7 @@ export default function LoginForm() {
           text-sm
           text-zinc-400
         "
-      >
-        Crear una cuenta
-      </Link>
+      >{t.registerLink ?? "Crear una cuenta"}</Link>
 
     </div>
 

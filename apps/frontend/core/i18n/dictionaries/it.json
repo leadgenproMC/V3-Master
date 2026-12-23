@@ -994,4 +994,85 @@
     "taxIdPlaceholder": "Es: ES12345678A",
     "paymentSecure": "Elaborazione del pagamento sicura garantita"
   }
+,
+  "auth": {
+    "loginTitle":  "Accedi",
+    "emailPlaceholder":  "Email",
+    "passwordPlaceholder":  "Password",
+    "showPassword":  "Mostra password",
+    "hidePassword":  "Nascondi password",
+    "rememberMe":  "Ricordami",
+    "login":  "Accedi",
+    "authenticating":  "Autenticazione in corso...",
+    "onboarding":  "Preparazione del workspace...",
+    "redirecting":  "Reindirizzamento...",
+    "forgotPassword":  "Hai dimenticato la password?",
+    "registerLink":  "Crea un account",
+    "invalidEmail":  "Inserisci un indirizzo email valido.",
+    "requiredPassword":  "Inserisci la password.",
+    "unexpectedError":  "Si è verificato un errore imprevisto.",
+    "accountPreparationError":  "Impossibile preparare il workspace.",
+    "workspaceError":  "Impossibile recuperare il workspace.",
+    "register":  "Crea account",
+    "accountType":  {
+                        "title":  "Tipo di account",
+                        "business":  "Azienda",
+                        "individual":  "Privato",
+                        "businessDescription":  "Gestisci la tua azienda, i team e le campagne.",
+                        "individualDescription":  "Gestisci la tua attività professionale personale."
+                    },
+    "organization":  {
+                         "fieldLabel":  "Nome aziendale",
+                         "placeholder":  "Nome della tua azienda"
+                     },
+    "individual":  {
+                       "fieldLabel":  "Nome e cognome",
+                       "placeholder":  "Il tuo nome e cognome"
+                   },
+    "email":  {
+                  "placeholder":  "Email",
+                  "invalid":  "Inserisci un indirizzo email valido."
+              },
+    "password":  {
+                     "placeholder":  "Password",
+                     "minLength":  "La password deve contenere almeno 6 caratteri.",
+                     "show":  "Mostra password",
+                     "hide":  "Nascondi password"
+                 },
+    "terms":  {
+                   "acceptLabel":  "Accetto i ",
+                   "termsOfUse":  "Termini di utilizzo",
+                   "linksTitle":  "Consulta i nostri documenti legali",
+                   "termsLink":  "Leggi i Termini di utilizzo",
+                   "privacyLink":  "Leggi l'informativa sulla privacy",
+                   "termsContent":  {
+                       "title":  "CONDIZIONI D'USO",
+                       "intro":  "L'accesso e l'utilizzo di LeadGenPro implicano l'accettazione di queste condizioni. La piattaforma fornisce strumenti per la generazione di lead, analisi commerciale, automazione e gestione delle attività di marketing.",
+                       "commitment":  "L'utente si impegna a utilizzare i servizi in modo lecito e professionale, fornire informazioni veritiere, proteggere le proprie credenziali e rispettare i diritti di terzi e le normative applicabili.",
+                       "updates":  "LeadGenPro potrà aggiornare le sue funzionalità e condizioni di servizio, comunicando i cambiamenti rilevanti in conformità con la normativa vigente.",
+                       "privacyTitle":  "PRIVACY E PROTEZIONE DEI DATI",
+                       "privacyIntro":  "I dati personali saranno trattati in conformità con la nostra Informativa sulla Privacy, dove sono dettagliati finalità, diritti degli utenti, conservazione e misure di protezione.",
+                       "privacyLinkText":  "Consulta la nostra Informativa sulla Privacy prima di continuare."
+                   }
+               },
+    "errors":  {
+                   "acceptTerms":  "Devi accettare i Termini di utilizzo.",
+                   "connectionError":  "Impossibile connettersi al server di autenticazione.",
+                   "unexpectedError":  "Si è verificato un errore imprevisto."
+               },
+    "resendErrors":  {
+                         "failed":  "Impossibile inviare nuovamente l\u0027email di conferma.",
+                         "success":  "Email di conferma inviata nuovamente. Controlla la tua casella di posta.",
+                         "connectionError":  "Impossibile connettersi al server di autenticazione."
+                     },
+    "button":  {
+                   "creating":  "Creazione in corso...",
+                   "createAccount":  "Crea account"
+               },
+    "resend":  {
+                   "sending":  "Invio in corso...",
+                   "sendConfirmation":  "Invia nuovamente l\u0027email di conferma"
+               },
+    "loginLink":  "Ho già un account"
+}
 }

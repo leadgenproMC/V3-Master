@@ -994,4 +994,86 @@
     "taxIdPlaceholder": "E.g. ES12345678A",
     "paymentSecure": "Secure payment processing guaranteed"
   }
+,
+  "auth": {
+    "loginTitle":  "Log in",
+    "emailPlaceholder":  "Email",
+    "passwordPlaceholder":  "Password",
+    "showPassword":  "Show password",
+    "hidePassword":  "Hide password",
+    "rememberMe":  "Remember me",
+    "login":  "Log in",
+    "authenticating":  "Authenticating...",
+    "onboarding":  "Preparing your workspace...",
+    "redirecting":  "Redirecting...",
+    "forgotPassword":  "Forgot your password?",
+    "registerLink":  "Create an account",
+    "invalidEmail":  "Enter a valid email address.",
+    "requiredPassword":  "Enter your password.",
+    "unexpectedError":  "An unexpected error occurred.",
+    "accountPreparationError":  "Could not prepare your workspace.",
+    "workspaceError":  "Could not retrieve your workspace.",
+    "register":  "Create account",
+    "accountType":  {
+                        "title":  "Account type",
+                        "business":  "Business",
+                        "individual":  "Individual",
+                        "businessDescription":  "Manage your company, teams and campaigns.",
+                        "individualDescription":  "Manage your individual professional activity."
+                    },
+    "organization":  {
+                         "fieldLabel":  "Business name",
+                         "placeholder":  "Your company name"
+                     },
+    "individual":  {
+                       "fieldLabel":  "Full name",
+                       "placeholder":  "Your full name"
+                   },
+    "email":  {
+                  "placeholder":  "Email",
+                  "invalid":  "Enter a valid email address."
+              },
+    "password":  {
+                     "placeholder":  "Password",
+                     "minLength":  "Password must contain at least 6 characters.",
+                     "show":  "Show password",
+                     "hide":  "Hide password"
+                 },
+    "terms":  {
+                   "acceptLabel":  "I accept the ",
+                   "termsOfUse":  "Terms of Use",
+                   "linksTitle":  "Please review our legal documents",
+                   "termsLink":  "Read Terms of Use",
+                   "privacyLink":  "Read Privacy Policy",
+                   "termsContent":  {
+                       "title":  "TERMS OF USE",
+                       "intro":  "Access and use of LeadGenPro implies acceptance of these terms. The platform provides tools for lead generation, commercial analysis, automation and management of marketing activities.",
+                       "commitment":  "The user undertakes to use the services in a lawful and professional manner, provide truthful information, protect their credentials and respect the rights of third parties and applicable regulations.",
+                       "updates":  "LeadGenPro may update its features and service terms, communicating relevant changes in accordance with current regulations.",
+                       "privacyTitle":  "PRIVACY AND DATA PROTECTION",
+                       "privacyIntro":  "Personal data will be processed in accordance with our Privacy Policy, which details the purposes, user rights, retention and protection measures.",
+                        "privacyLinkText":  "See our Privacy Policy before continuing.",
+                        "closeLabel":  "Close terms of use"
+                    }
+               },
+    "errors":  {
+                   "acceptTerms":  "You must accept the Terms of Use.",
+                   "connectionError":  "Could not connect to the authentication server.",
+                   "unexpectedError":  "An unexpected error occurred."
+               },
+    "resendErrors":  {
+                         "failed":  "Could not resend the confirmation email.",
+                         "success":  "Confirmation email resent. Check your inbox.",
+                         "connectionError":  "Could not connect to the authentication server."
+                     },
+    "button":  {
+                   "creating":  "Creating...",
+                   "createAccount":  "Create account"
+               },
+    "resend":  {
+                   "sending":  "Resending...",
+                   "sendConfirmation":  "Resend confirmation email"
+               },
+    "loginLink":  "I already have an account"
+}
 }

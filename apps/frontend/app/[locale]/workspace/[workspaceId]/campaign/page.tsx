@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Megaphone, Plus } from "lucide-react";
+import { ArrowLeft, BarChart3, Megaphone, Plus } from "lucide-react";
 
 import { getServerContext } from "@/core/context/server-context";
 import { getDictionary } from "@/core/i18n/get-dictionary";
@@ -51,6 +51,14 @@ export default async function CampaignPage({ params }: CampaignPageProps) {
             >
               <Plus size={16} />
               Nueva campaña
+            </Link>
+
+            <Link
+              href={`/${locale}/workspace/${workspaceId}/analytics`}
+              className="inline-flex items-center gap-2 justify-center rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 text-sm font-medium text-white transition hover:border-white/20 hover:bg-white/[0.05]"
+            >
+              <BarChart3 size={16} />
+              Analytics
             </Link>
           </div>
         </section>

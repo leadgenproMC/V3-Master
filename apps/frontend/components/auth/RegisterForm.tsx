@@ -64,8 +64,7 @@ export default function RegisterForm() {
 
   const [accepted, setAccepted] = useState(false);
 
-  const [showTermsModal, setShowTermsModal] = useState(false);
-
+  const [showTerms, setShowTerms] = useState(false);
   const [error, setError] = useState("");
 
   const [loading, setLoading] = useState(false);
@@ -628,179 +627,135 @@ export default function RegisterForm() {
 
       </div>
 
-      <label
-        className="
-        flex
-        gap-2
-        items-center
-        text-sm
-        text-zinc-400
-        "
-      >
-
-        <input
-
-          type="checkbox"
-
-          checked={accepted}
-
-          onChange={
-            e => setAccepted(
-              e.target.checked
-            )
-          }
-
-          required
-
-        />
-
-        {t?.terms?.acceptLabel ?? "Acepto las "}
-
-        <button
-
-          type="button"
-
-          onClick={() => setShowTermsModal(true)}
-
-          className="
-          text-sm
-          text-zinc-200
+      <div className="flex items-start gap-2 text-sm leading-6 text-zinc-600">
+        <label className="flex items-start gap-1 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={accepted}
+            onChange={
+              e => setAccepted(e.target.checked)
+            }
+            required
+            className={`
+            mt-1
+            h-4
+            w-4
+            rounded
+            border-zinc-300
+            text-zinc-900
+            focus:ring-zinc-900
+            `}
+          />
+          <span className="mt-0.5">
+            {t?.terms?.acceptLabel ?? "Acepto las "}
+          </span>
+        </label>
+        <span
+          className={`
+          flex
+          items-start
+          gap-2
+          cursor-pointer
+          select-none
+          `}
+          onClick={() => setShowTerms(!showTerms)}
+        >
+          <span className={`
+          font-medium
           underline
           underline-offset-4
-          hover:text-white
-          "
-
-        >
-
-          {t?.terms?.termsOfUse ?? "Condiciones de uso"}
-
-        </button>
-
-      </label>
-
-      {showTermsModal && (
-
-        <div
-
-          className="
-          mt-3
-          rounded-xl
-          border
-          border-white/10
-          bg-white/[0.04]
-          p-4
-          sm:p-5
-          max-w-md
-          w-full
-          "
-
-        >
-
-          <button
-
-            type="button"
-
-            onClick={() => setShowTermsModal(false)}
-
-            className="
-            absolute
-            right-3
-            top-3
-            rounded-md
-            p-1
-            text-zinc-400
-            hover:text-white
-            hover:bg-white/[0.05]
-            transition-colors
-            "
-
+          hover:text-zinc-800
+          `}
           >
-
-            ×
-
-          </button>
-
-          <div
-
-            className="
-            relative
+            {t?.terms?.termsOfUse ?? "Condiciones de uso"}
+          </span>
+          <span className="mx-1 text-zinc-400">·</span>
+          <Link
+            href={`/${locale}/legal/privacidad`}
+            className={`
             text-sm
-            text-zinc-300
-            leading-relaxed
-            "
-
+            text-zinc-200
+            underline
+            underline-offset-4
+            hover:text-white
+            `}
           >
+            {t?.terms?.privacyLink ?? "Política de privacidad"}
+          </Link>
+        </span>
+      </div>
 
-            {(() => {
-
-              const tc = dictionary?.auth?.termsContent;
-
-              if (!tc) return null;
-
-              return (
-
-                <>
-
-                  <div className="mb-4 font-semibold">{tc.title}</div>
-
-                  <div className="mb-4">{tc.intro}</div>
-
-                  <div className="mb-4">{tc.commitment}</div>
-
-                  <div className="mb-4">{tc.updates}</div>
-
-                  <div className="mb-2 font-semibold">{tc.privacyTitle}</div>
-
-                  <div className="mb-4">
-
-                    {(() => {
-
-                      const parts = String(tc.privacyText).split("{privacyLink}");
-
-                      return parts.map((part, i) => (
-
-                        <span key={i}>
-
-                          {part}
-
-                          {i < parts.length - 1 && (
-
-                            <>
-
-                              <Link
-
-                                href={`/${locale}/legal/privacidad`}
-
-                                className="text-zinc-200 underline underline-offset-4 hover:text-white"
-
-                              >
-
-                                {tc.privacyLinkLabel}
-
-                              </Link>{" "}
-
-                            </>
-
-                          )}
-
-                        </span>
-
-                      ));
-
-                    })()}
-
-                  </div>
-
-                </>
-
-              );
-
-            })()}
-
+      {showTerms && (
+        <div className={`
+        mt-4
+        p-4
+        border
+        border-zinc-200
+        rounded-lg
+        bg-zinc-50
+        text-zinc-900
+        text-sm
+        leading-relaxed
+        relative
+        `}
+      >
+          <button
+            type="button"
+            onClick={() => setShowTerms(false)}
+            className={`
+            absolute
+            top-2
+            right-2
+            text-zinc-500
+            hover:text-zinc-900
+            transition-colors
+            `}
+            aria-label="Cerrar condiciones de uso"
+          >
+            ✕
+          </button>
+          <div className="mt-1 mb-3 font-semibold text-zinc-800">
+            {t?.terms?.termsContent?.title ?? "CONDICIONES DE USO"}
           </div>
-
+          <p className="mb-2">
+            {t?.terms?.termsContent?.intro ?? ""}
+          </p>
+          <p className="mb-2">
+            {t?.terms?.termsContent?.commitment ?? ""}
+          </p>
+          <p className="mb-2">
+            {t?.terms?.termsContent?.updates ?? ""}
+          </p>
+          <div className="mt-3">
+            <div className={`
+            font-semibold
+            text-zinc-800
+            mb-1
+            `}
+            >
+              {t?.terms?.termsContent?.privacyTitle ?? "PRIVACIDAD Y PROTECCIÓN DE DATOS"}
+            </div>
+            <p className="mb-2">
+              {t?.terms?.termsContent?.privacyIntro ?? ""}
+            </p>
+            <p className="mb-2">
+              {t?.terms?.termsContent?.privacyLinkText ?? ""}
+              {" "}
+              <Link
+                href={`/${locale}/legal/privacidad`}
+                className={`
+                text-zinc-900
+                underline
+                underline-offset-4
+                hover:text-zinc-800
+                ml-1
+                `}
+              >
+                {t?.terms?.privacyLink ?? "Política de privacidad"}
+              </Link>
+            </p>
+          </div>
         </div>
-
       )}
 
       <button

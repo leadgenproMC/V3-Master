@@ -1052,8 +1052,9 @@
                        "updates":  "LeadGenPro may update its features and service terms, communicating relevant changes in accordance with current regulations.",
                        "privacyTitle":  "PRIVACY AND DATA PROTECTION",
                        "privacyIntro":  "Personal data will be processed in accordance with our Privacy Policy, which details the purposes, user rights, retention and protection measures.",
-                       "privacyLinkText":  "See our Privacy Policy before continuing."
-                   }
+                        "privacyLinkText":  "See our Privacy Policy before continuing.",
+                        "closeLabel":  "Close terms of use"
+                    }
                },
     "errors":  {
                    "acceptTerms":  "You must accept the Terms of Use.",

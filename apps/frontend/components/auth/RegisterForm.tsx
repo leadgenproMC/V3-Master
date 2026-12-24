@@ -650,7 +650,8 @@ export default function RegisterForm() {
             {t?.terms?.acceptLabel ?? "Acepto las "}
           </span>
         </label>
-        <span
+        <button
+          type="button"
           className={`
           flex
           items-start
@@ -659,6 +660,7 @@ export default function RegisterForm() {
           select-none
           `}
           onClick={() => setShowTerms(!showTerms)}
+          aria-label={t?.terms?.termsOfUse ?? "Condiciones de uso"}
         >
           <span className={`
           font-medium
@@ -669,31 +671,33 @@ export default function RegisterForm() {
           >
             {t?.terms?.termsOfUse ?? "Condiciones de uso"}
           </span>
-          <span className="mx-1 text-zinc-400">·</span>
-          <Link
-            href={`/${locale}/legal/privacidad`}
-            className={`
-            text-sm
-            text-zinc-200
-            underline
-            underline-offset-4
-            hover:text-white
-            `}
-          >
-            {t?.terms?.privacyLink ?? "Política de privacidad"}
-          </Link>
-        </span>
+        </button>
+        <span className="mx-1 text-zinc-400">·</span>
+        <Link
+          href={`/${locale}/legal/privacidad`}
+          className={`
+          text-sm
+          text-zinc-200
+          underline
+          underline-offset-4
+          hover:text-white
+          `}
+        >
+          {t?.terms?.privacyLink ?? "Política de privacidad"}
+        </Link>
       </div>
 
       {showTerms && (
         <div className={`
         mt-4
-        p-4
+        p-4 sm:p-5
         border
-        border-zinc-200
-        rounded-lg
-        bg-zinc-50
-        text-zinc-900
+        border-white/10
+        bg-white/[0.04]
+        rounded-xl
+        max-w-md
+        w-full
+        text-zinc-300
         text-sm
         leading-relaxed
         relative
@@ -704,17 +708,20 @@ export default function RegisterForm() {
             onClick={() => setShowTerms(false)}
             className={`
             absolute
-            top-2
-            right-2
-            text-zinc-500
-            hover:text-zinc-900
+            right-3
+            top-3
+            rounded-md
+            p-1
+            text-zinc-400
+            hover:text-white
+            hover:bg-white/[0.05]
             transition-colors
             `}
-            aria-label="Cerrar condiciones de uso"
+            aria-label={t?.terms?.termsContent?.closeLabel ?? "Cerrar condiciones de uso"}
           >
             ✕
           </button>
-          <div className="mt-1 mb-3 font-semibold text-zinc-800">
+          <div className="mt-1 mb-3 font-semibold text-zinc-300">
             {t?.terms?.termsContent?.title ?? "CONDICIONES DE USO"}
           </div>
           <p className="mb-2">
@@ -729,7 +736,7 @@ export default function RegisterForm() {
           <div className="mt-3">
             <div className={`
             font-semibold
-            text-zinc-800
+            text-zinc-300
             mb-1
             `}
             >
@@ -744,10 +751,10 @@ export default function RegisterForm() {
               <Link
                 href={`/${locale}/legal/privacidad`}
                 className={`
-                text-zinc-900
+                text-zinc-200
                 underline
                 underline-offset-4
-                hover:text-zinc-800
+                hover:text-white
                 ml-1
                 `}
               >

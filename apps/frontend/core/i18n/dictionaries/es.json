@@ -994,4 +994,86 @@
     "taxIdPlaceholder": "Ej: ES12345678A",
     "paymentSecure": "Proceso de pago seguro garantizado"
   }
+,
+  "auth": {
+    "loginTitle":  "Iniciar sesión",
+    "emailPlaceholder":  "Email",
+    "passwordPlaceholder":  "Contraseña",
+    "showPassword":  "Mostrar contraseña",
+    "hidePassword":  "Ocultar contraseña",
+    "rememberMe":  "Recordar contraseña",
+    "login":  "Entrar",
+    "authenticating":  "Autenticando...",
+    "onboarding":  "Preparando tu workspace...",
+    "redirecting":  "Redirigiendo...",
+    "forgotPassword":  "¿Olvidaste tu contraseña?",
+    "registerLink":  "Crear una cuenta",
+    "invalidEmail":  "Introduce un email válido.",
+    "requiredPassword":  "Introduce tu contraseña.",
+    "unexpectedError":  "Ha ocurrido un error inesperado.",
+    "accountPreparationError":  "No se pudo preparar tu Workspace.",
+    "workspaceError":  "No se pudo obtener tu Workspace.",
+    "register":  "Crear cuenta",
+    "accountType":  {
+                        "title":  "Tipo de cuenta",
+                        "business":  "Empresa",
+                        "individual":  "Particular",
+                        "businessDescription":  "Gestiona tu empresa, equipos y campañas.",
+                        "individualDescription":  "Gestiona tu actividad profesional personal."
+                    },
+    "organization":  {
+                         "fieldLabel":  "Nombre comercial",
+                         "placeholder":  "Nombre de tu empresa"
+                     },
+    "individual":  {
+                       "fieldLabel":  "Nombre y apellidos",
+                       "placeholder":  "Tu nombre y apellidos"
+                   },
+    "email":  {
+                  "placeholder":  "Email",
+                  "invalid":  "Introduce un email válido."
+              },
+    "password":  {
+                     "placeholder":  "Contraseña",
+                     "minLength":  "La contraseña debe tener al menos 6 caracteres.",
+                     "show":  "Mostrar contraseña",
+                     "hide":  "Ocultar contraseña"
+                 },
+    "terms":  {
+                   "acceptLabel":  "Acepto las ",
+                   "termsOfUse":  "Condiciones de uso",
+                   "linksTitle":  "Consulta nuestros documentos legales",
+                   "termsLink":  "Leer condiciones de uso",
+                   "privacyLink":  "Leer política de privacidad",
+                   "termsContent":  {
+                       "title":  "CONDICIONES DE USO",
+                       "intro":  "El acceso y utilización de LeadGenPro implica la aceptación de estas condiciones. La plataforma proporciona herramientas de generación de leads, análisis comercial, automatización y gestión de actividades de marketing.",
+                       "commitment":  "El usuario se compromete a utilizar los servicios de forma lícita y profesional, facilitar información veraz, proteger sus credenciales y respetar los derechos de terceros y la normativa aplicable.",
+                       "updates":  "LeadGenPro podrá actualizar sus funcionalidades y condiciones de servicio, comunicando los cambios relevantes conforme a la normativa vigente.",
+                       "privacyTitle":  "PRIVACIDAD Y PROTECCIÓN DE DATOS",
+                       "privacyIntro":  "Los datos personales serán tratados conforme a nuestra Política de Privacidad, donde se detallan las finalidades, derechos de los usuarios, conservación y medidas de protección.",
+                        "privacyLinkText":  "Consulta nuestra Política de Privacidad antes de continuar.",
+                        "closeLabel":  "Cerrar condiciones de uso"
+                    }
+               },
+    "errors":  {
+                   "acceptTerms":  "Debes aceptar las condiciones de uso.",
+                   "connectionError":  "No se pudo conectar con el servidor de autenticación.",
+                   "unexpectedError":  "Ha ocurrido un error inesperado."
+               },
+    "resendErrors":  {
+                         "failed":  "No se pudo reenviar el email de confirmación.",
+                         "success":  "Email de confirmación reenviado. Revisa tu bandeja de entrada.",
+                         "connectionError":  "No se pudo conectar con el servidor de autenticación."
+                     },
+    "button":  {
+                   "creating":  "Creando...",
+                   "createAccount":  "Crear cuenta"
+               },
+    "resend":  {
+                   "sending":  "Reenviando...",
+                   "sendConfirmation":  "Reenviar email de confirmación"
+               },
+    "loginLink":  "Ya tengo cuenta"
+}
 }

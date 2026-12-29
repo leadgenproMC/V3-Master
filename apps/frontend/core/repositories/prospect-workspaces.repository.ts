@@ -1,8 +1,12 @@
 import {
-  createSupabaseAdmin,
-} from "@/lib/supabase/admin";
+  createSupabaseServerClient,
+} from "@/lib/supabase/server";
 
 import type { ServerSupabaseClient } from "@/lib/supabase/server";
+
+import {
+  mapProspectWorkspaceCreation,
+} from "@/features/prospect-workspace/mappers/prospect-workspace.mapper";
 
 async function validateWorkspaceMembership(
   supabase: ServerSupabaseClient,
@@ -31,34 +35,75 @@ export async function createProspectWorkspace(
   leadId: string,
   userId: string,
 ) {
-  const supabase = await createSupabaseAdmin();
-
+  const supabase = await createSupabaseServerClient();
   await validateWorkspaceMembership(supabase, workspaceId, userId);
 
+  const {
+    data: lead,
+    error: leadError,
+  } = await supabase
+    .from("prospect_leads")
+    .select("id, workspace_id")
+    .eq("id", leadId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+
+  if (leadError || !lead) {
+    throw new Error("LEAD_NOT_FOUND");
+  }
+
+  const {
+    data: existing,
+    error: existingError,
+  } = await supabase
+    .from("lead_workspaces")
+    .select("workspace_id,lead_id,status,created_at")
+    .eq("workspace_id", workspaceId)
+    .eq("lead_id", leadId)
+    .maybeSingle();
+  if (existingError) {
+    throw existingError;
+  }
+  if (existing) {
+    return mapProspectWorkspaceCreation(existing);
+  }
   const {
     data,
     error,
   } = await supabase
     .from("lead_workspaces")
-    .upsert(
-      {
-        workspace_id: workspaceId,
-        lead_id: leadId,
-        status: "active",
-      },
-      {
-        onConflict: "workspace_id,lead_id",
-      }
-    )
-    .select()
+    .insert({
+      workspace_id: workspaceId,
+      lead_id: leadId,
+      status: "active",
+    })
+    .select("workspace_id,lead_id,status,created_at")
     .single();
-
+  if (!error && data) {
+    return mapProspectWorkspaceCreation(data);
+  }
+  // Otra petición pudo insertar la misma relación simultáneamente.
+  if (error?.code === "23505") {
+    const {
+      data: concurrentResult,
+      error: concurrentError,
+    } = await supabase
+      .from("lead_workspaces")
+      .select("workspace_id,lead_id,status,created_at")
+      .eq("workspace_id", workspaceId)
+      .eq("lead_id", leadId)
+      .maybeSingle();
+    if (concurrentError) {
+      throw concurrentError;
+    }
+    if (concurrentResult) {
+      return mapProspectWorkspaceCreation(concurrentResult);
+    }
+  }
   if (error) {
     throw error;
   }
-
-  return data;
-
+  throw new Error("PROSPECT_WORKSPACE_CREATION_RETURNED_NO_DATA");
 }
 
 export async function getActiveProspectWorkspace(
@@ -66,7 +111,7 @@ export async function getActiveProspectWorkspace(
   userId: string,
   supabase?: ServerSupabaseClient
 ) {
-  const client = supabase ?? (await createSupabaseAdmin());
+  const client = supabase ?? (await createSupabaseServerClient());
   await validateWorkspaceMembership(client, workspaceId, userId);
 
   const {
@@ -107,7 +152,7 @@ export async function getProspectWorkspace(
   userId: string,
   supabase?: ServerSupabaseClient
 ) {
-  const client = supabase ?? (await createSupabaseAdmin());
+  const client = supabase ?? (await createSupabaseServerClient());
 
   await validateWorkspaceMembership(client, workspaceId, userId);
 
@@ -147,7 +192,7 @@ export async function getActiveProspectWorkspaceCount(
   userId: string,
   supabase?: ServerSupabaseClient
 ): Promise<number> {
-  const client = supabase ?? (await createSupabaseAdmin());
+  const client = supabase ?? (await createSupabaseServerClient());
 
   await validateWorkspaceMembership(client, workspaceId, userId);
 
@@ -165,4 +210,42 @@ export async function getActiveProspectWorkspaceCount(
   }
 
   return (data ?? []).length;
+}
+
+export async function getProspectWorkspaces(
+  workspaceId: string,
+  userId: string,
+  supabase?: ServerSupabaseClient
+) {
+  const client = supabase ?? (await createSupabaseServerClient());
+
+  await validateWorkspaceMembership(client, workspaceId, userId);
+
+  const {
+    data,
+    error,
+  } = await client
+    .from("lead_workspaces")
+    .select(`
+      *,
+      prospect_leads (
+        id,
+        company_name,
+        niche,
+        location,
+        website,
+        email,
+        phone,
+        qualification,
+        status
+      )
+    `)
+    .eq("workspace_id", workspaceId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw error;
+  }
+
+  return data ?? [];
 }

@@ -2,6 +2,7 @@ import { analyzeWithAIEngineServer } from "@/core/ai-engine/server/ai-engine.ser
 import { getWorkspaceTenantInfo } from "@/core/tenant/services/tenant.service";
 import type { AnalyticsOverview } from "../types/analytics.types";
 import type { AnalyticsInsightsResult } from "../types/analytics-insights.types";
+import { AnalyticsInsightsResultSchema } from "@/core/ai-engine/contracts/analytics-insights.contract";
 
 export interface GetAnalyticsInsightsInput {
   workspaceId: string;
@@ -56,5 +57,5 @@ export async function getAnalyticsInsightsApplication({
     language,
   });
 
-  return response.result;
+  return AnalyticsInsightsResultSchema.parse(response.result);
 }

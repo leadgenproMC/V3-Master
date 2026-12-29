@@ -645,6 +645,196 @@ class DiscoveryAnalysisResult(BaseModel):
     questions: List[str]
 
 
+class ProspectEvidence(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    id: str
+    type: Literal["fact", "signal", "user_provided"]
+    source: str
+    value: str
+    evidence_key: str
+
+
+class ProspectClaim(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    id: str
+    type: Literal["inference", "hypothesis", "unknown"]
+    statement: str
+    evidence_refs: List[str]
+    evidence_keys: List[str]
+    knowledge_rule_id: str
+
+
+class ProspectFinding(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    id: str
+    area: str
+    statement: str
+    claim_refs: List[str]
+    evidence_refs: List[str]
+
+
+class ProspectAnalysisResult(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    focus: str
+    evidence: List[ProspectEvidence]
+    claims: List[ProspectClaim]
+    findings: List[ProspectFinding]
+    next_questions: List[str]
+    summary: str
+
+
+class GeneratedContent(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    channel: Literal["email", "whatsapp", "social"]
+    subject: str
+    body: str
+    content: str
+    rationale: str
+
+
+class IntelligenceResult(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    priority: str
+    facts: List[str]
+    signals: List[str]
+    missing_data: List[str]
+    recommended_action: str
+    next_step: str
+
+
+class GenerationResult(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    summary: str
+    claim_refs: List[str]
+
+
+class CommercialAnalysisResult(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    intelligence: IntelligenceResult
+    generation: GenerationResult
+
+
+class StrategyOption(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    id: str
+    channel: Literal["email", "whatsapp", "social"]
+    objective: str
+    rationale: str
+    claim_refs: List[str]
+    reasoning_refs: List[str]
+    proposed_next_action: str
+    value_proposition: str
+
+
+class StrategyResult(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    options: List[StrategyOption]
+    next_questions: List[str]
+    unknowns: List[str]
+
+
+class AnalyticsInsightItem(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    title: str
+    detail: str
+    evidence_keys: List[str]
+
+
+class AnalyticsInsightsResult(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    summary: str
+    findings: List[AnalyticsInsightItem]
+    recommendations: List[AnalyticsInsightItem]
+
+
+class StadisticsFinding(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    id: str
+    statement: str
+    evidence_keys: List[str]
+
+
+class StadisticsSignal(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    id: str
+    statement: str
+    evidence_keys: List[str]
+
+
+class StadisticsAnalysisResult(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    summary: str
+    findings: List[StadisticsFinding]
+    signals: List[StadisticsSignal]
+
+
+class DashboardStrategyPriority(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    title: str = Field(min_length=1, max_length=120)
+    rationale: str = Field(min_length=1, max_length=500)
+    next_action: str = Field(min_length=1, max_length=300)
+    horizon: Literal["now", "this_week", "monitor"]
+    evidence_keys: List[str] = Field(min_length=1)
+
+
+class DashboardStrategyResult(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    summary: str = Field(min_length=1, max_length=700)
+    summary_evidence_keys: List[str]
+    priorities: List[DashboardStrategyPriority] = Field(max_length=5)
+
+
+class MarketConversationSource(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    source_url: str
+    title: str
+    excerpt: str
+
+
+class MarketConversationResult(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    answer: str
+    sources: List[MarketConversationSource]
+
+
+STRUCTURED_CAPABILITY_MODELS: Dict[str, type[BaseModel]] = {
+    "prospect_analysis": ProspectAnalysisResult,
+    "content_generation": GeneratedContent,
+    "commercial_analysis": CommercialAnalysisResult,
+    "strategy": StrategyResult,
+    "analytics_insights": AnalyticsInsightsResult,
+    "stadistics_analysis": StadisticsAnalysisResult,
+    "dashboard_strategy": DashboardStrategyResult,
+    "market_conversation": MarketConversationResult,
+}
+
+
+def _validate_structured_result(capability: str, content: str) -> Any:
+    if not content or not content.strip():
+        raise HTTPException(
+            status_code=502,
+            detail="AI_EMPTY_RESPONSE",
+        )
+    try:
+        parsed = json.loads(content)
+    except (json.JSONDecodeError, ValueError):
+        raise HTTPException(
+            status_code=502,
+            detail="AI_VALIDATION_FAILED",
+        )
+    model_class = STRUCTURED_CAPABILITY_MODELS.get(capability)
+    if model_class is None:
+        return parsed
+    try:
+        validated = model_class.model_validate(parsed)
+        return validated.model_dump()
+    except (ValidationError, ValueError, TypeError):
+        raise HTTPException(
+            status_code=502,
+            detail="AI_VALIDATION_FAILED",
+        )
+
+
 def _build_system_prompt(capability: str, context: Dict[str, Any], language: str = "es", workspace_id: Optional[str] = None, question: Optional[str] = None) -> str:
     context_json = (
         json.dumps(context, ensure_ascii=False)
@@ -849,6 +1039,8 @@ async def analyze(
     # 14. Devolución de respuesta
     if capability == "discovery_analysis":
         result = _parse_discovery_analysis_result(content)
+    elif capability in STRUCTURED_CAPABILITY_MODELS:
+        result = _validate_structured_result(capability, content)
     else:
         result = _parse_result(content)
 

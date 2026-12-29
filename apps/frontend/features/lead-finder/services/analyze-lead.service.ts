@@ -2,6 +2,7 @@ import { analyzeWithAIEngineServer } from "@/core/ai-engine/server/ai-engine.ser
 import { getWorkspaceTenantInfo } from "@/core/tenant/services/tenant.service";
 import type { AnalyzeResponse } from "@/core/ai-engine/contracts/analyze.contract";
 import type { CommercialAnalysisResult } from "@/core/ai-engine/contracts/commercial-analysis.contract";
+import { CommercialAnalysisResultSchema } from "@/core/ai-engine/contracts/commercial-analysis.contract";
 import { getLeadApplication } from "../application/get-lead.application";
 import type {
   AnalyzeLeadInput,
@@ -46,13 +47,15 @@ export async function analyzeLead(
       language: input.language,
     });
 
+  const validatedResult = CommercialAnalysisResultSchema.parse(response.result);
+
   return {
-    priority: response.result.intelligence.priority,
-    facts: response.result.intelligence.facts,
-    signals: response.result.intelligence.signals,
-    missingData: response.result.intelligence.missing_data,
-    recommendedAction: response.result.intelligence.recommended_action,
-    nextStep: response.result.intelligence.next_step,
-    summary: response.result.generation.summary,
+    priority: validatedResult.intelligence.priority,
+    facts: validatedResult.intelligence.facts,
+    signals: validatedResult.intelligence.signals,
+    missingData: validatedResult.intelligence.missing_data,
+    recommendedAction: validatedResult.intelligence.recommended_action,
+    nextStep: validatedResult.intelligence.next_step,
+    summary: validatedResult.generation.summary,
   };
 }

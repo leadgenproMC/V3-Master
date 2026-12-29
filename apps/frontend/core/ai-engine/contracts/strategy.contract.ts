@@ -19,3 +19,22 @@ export interface StrategyResult {
   next_questions: string[];
   unknowns: string[];
 }
+
+import { z } from "zod";
+import {
+  engineStrategyResultSchema,
+} from "@/features/strategy-ai/contracts/strategy-ai.schema";
+
+export const StrategyChannelSchema = z.enum([
+  "email",
+  "whatsapp",
+  "social",
+]);
+
+export function validateStrategyResult(
+  result: unknown
+): StrategyResult {
+  return engineStrategyResultSchema.parse(result);
+}
+
+export { engineStrategyResultSchema };

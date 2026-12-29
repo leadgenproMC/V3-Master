@@ -3,6 +3,7 @@ import { getWorkspaceTenantInfo } from "@/core/tenant/services/tenant.service";
 
 import type { StadisticsAnalysisResult } from "../types/stadistics-analysis.types";
 import type { StadisticsReadModel } from "../types/stadistics-read-model.types";
+import { StadisticsAnalysisResultSchema } from "@/core/ai-engine/contracts/stadistics-analysis.contract";
 
 interface GetStadisticsAnalysisInput {
   workspaceId: string;
@@ -63,5 +64,5 @@ export async function getStadisticsAnalysisApplication({
     language,
   });
 
-  return response.result;
+  return StadisticsAnalysisResultSchema.parse(response.result);
 }

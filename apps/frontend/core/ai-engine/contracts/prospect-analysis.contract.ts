@@ -41,3 +41,13 @@ export interface ProspectAnalysisResult {
   next_questions: string[];
   summary: string;
 }
+
+import { prospectAnalysisResultSchema } from "@/features/strategy-ai/contracts/strategy-ai.schema";
+
+export { prospectAnalysisResultSchema };
+
+export function validateProspectAnalysisResult(
+  result: unknown
+): ProspectAnalysisResult {
+  return prospectAnalysisResultSchema.parse(result);
+}

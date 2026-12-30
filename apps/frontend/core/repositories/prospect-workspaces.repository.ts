@@ -175,7 +175,7 @@ export async function getProspectWorkspace(
         status
       )
     `)
-    .eq("id", prospectWorkspaceId)
+    .eq("lead_id", prospectWorkspaceId)
     .eq("workspace_id", workspaceId)
     .single();
 

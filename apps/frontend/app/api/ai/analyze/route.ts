@@ -9,8 +9,30 @@ import {
 } from "@/features/lead-generator/application/analyze-discovery.application";
 
 import {
+  getLeadApplication,
+} from "@/features/lead-finder/application/get-lead.application";
+
+import {
   analyzeWithAIEngineServer,
   AIEngineError,
+  crearConversacion,
+  listConversaciones,
+  getConversacion,
+  archivarConversacion,
+  crearIntento,
+  getIntentos,
+  getIntentoActivo,
+  crearRespuesta,
+  getRespuesta,
+  seleccionarIntento,
+  getSeleccionActual,
+  getHistorialSelecciones,
+  adquirirLease,
+  renovarLease,
+  tomarControlLease,
+  cancelarOperacion,
+  interrumpirOperacion,
+  completarOperacion,
 } from "@/core/ai-engine/server/ai-engine.server";
 
 export async function POST(req: Request) {
@@ -57,6 +79,42 @@ export async function POST(req: Request) {
     const workspaceId =
       context.workspaceId;
 
+    // Validación de prospecto para capacidades prospecto-específicas.
+    // El identificador enviado por el cliente no se usa directamente;
+    // se valida contra el servidor antes de usarlo en persistencia o recuperación.
+    let validatedProspectId: string | null = null;
+
+    if (capability === "prospect_analysis") {
+      const rawProspectId =
+        bodyContext &&
+        typeof bodyContext === "object" &&
+        "prospect_id" in bodyContext
+          ? (bodyContext as Record<string, unknown>)["prospect_id"]
+          : null;
+
+      if (typeof rawProspectId !== "string" || rawProspectId.length === 0) {
+        return NextResponse.json(
+          { ok: false, error: "PROSPECT_ID_REQUIRED" },
+          { status: 400 }
+        );
+      }
+
+      const lead = await getLeadApplication({
+        workspaceId,
+        leadId: rawProspectId,
+        userId: context.userId,
+      });
+
+      if (!lead) {
+        return NextResponse.json(
+          { ok: false, error: "LEAD_NOT_FOUND" },
+          { status: 404 }
+        );
+      }
+
+      validatedProspectId = rawProspectId;
+    }
+
     const response =
       await analyzeWithAIEngineServer(
         {
@@ -66,7 +124,10 @@ export async function POST(req: Request) {
           owner_id: workspaceId,
           capability,
           question,
-          context: bodyContext ?? {},
+          context: {
+            ...(bodyContext ?? {}),
+            ...(validatedProspectId !== null ? { prospect_id: validatedProspectId } : {}),
+          },
           language,
           messages: messages ?? [],
         }

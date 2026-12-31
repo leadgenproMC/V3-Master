@@ -7,6 +7,7 @@ import {
 
 export interface GetStrategyResultApplicationInput {
   workspaceId: string;
+  userId: string;
   strategyResultId: string;
 }
 

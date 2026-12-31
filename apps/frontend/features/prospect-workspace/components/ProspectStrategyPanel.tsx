@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 import type {
   StrategyOption,
@@ -13,6 +12,12 @@ interface ProspectStrategyPanelProps {
   workspaceId: string;
   prospectWorkspaceId: string;
   locale: string;
+  onStrategySelected: (selection: {
+    strategyResultId: string;
+    strategyOptionId: string;
+    prospectWorkspaceId: string;
+    workspaceId: string;
+  }) => void;
 }
 
 const channelLabels: Record<StrategyOption["channel"], string> = {
@@ -25,8 +30,8 @@ export default function ProspectStrategyPanel({
   workspaceId,
   prospectWorkspaceId,
   locale,
+  onStrategySelected,
 }: ProspectStrategyPanelProps) {
-  const router = useRouter();
 
   const [strategyResult, setStrategyResult] =
     useState<StrategyResult | null>(null);
@@ -50,6 +55,7 @@ export default function ProspectStrategyPanel({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          workspaceId,
           prospectWorkspaceId,
         }),
       });
@@ -123,17 +129,12 @@ export default function ProspectStrategyPanel({
       const selection =
         result.selection as SelectedStrategyOption;
 
-      const params = new URLSearchParams({
-        sourceProspectWorkspaceId: prospectWorkspaceId,
+      onStrategySelected({
         strategyResultId: selection.strategyResultId,
-        selectedStrategyOptionId: selection.strategyOptionId,
+        strategyOptionId: selection.strategyOptionId,
+        prospectWorkspaceId,
+        workspaceId,
       });
-
-      router.push(
-        `/${locale}/workspace/${encodeURIComponent(
-          workspaceId,
-        )}/workspace-editor?${params.toString()}`,
-      );
     } catch (selectionError) {
       setSelectedStrategyOptionId(null);
 

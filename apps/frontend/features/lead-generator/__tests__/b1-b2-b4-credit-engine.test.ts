@@ -779,7 +779,7 @@ describe("B2 — Recuperación post-débito", () => {
   });
 
   it("B2.7: No marcar completed antes de confirmar liquidación financiera", async () => {
-    _mcs.mockReset();
+    mcs.mockReset();
     const emptyMockServer = {
       from: vi.fn().mockImplementation((table: string) => {
         if (table === "lead_generation_results") {
@@ -788,8 +788,8 @@ describe("B2 — Recuperación post-débito", () => {
         return { ...baseQueryBuilder };
       }),
     };
-    _mcs.mockImplementation(() => mockSupabaseServer);
-    _mcs.mockImplementationOnce(() => emptyMockServer);
+    mcs.mockImplementation(() => mockSupabaseServer);
+    mcs.mockImplementationOnce(() => emptyMockServer);
 
     mfs.mockResolvedValue({
       hasDebit: true,
@@ -1054,7 +1054,7 @@ describe("B5 — Replay con estado financiero", () => {
   });
 
   it("B5.5: Débito sin resultados y sin reembolso → continúa al flujo normal (no replay)", async () => {
-    _mcs.mockReset();
+    mcs.mockReset();
     // Primera llamada a createSupabaseServerClient → mock vacío para pre-check (no replay)
     const emptyMockServer = {
       from: vi.fn().mockImplementation((table: string) => {
@@ -1064,8 +1064,8 @@ describe("B5 — Replay con estado financiero", () => {
         return { ...baseQueryBuilder };
       }),
     };
-    _mcs.mockImplementation(() => mockSupabaseServer);
-    _mcs.mockImplementationOnce(() => emptyMockServer);
+    mcs.mockImplementation(() => mockSupabaseServer);
+    mcs.mockImplementationOnce(() => emptyMockServer);
 
     mockSingleResult.data = [];
     mockSingleResult.error = null;
@@ -1399,7 +1399,7 @@ describe("B5 — Replay con estado financiero", () => {
 // ------------------------------------------------------------------
 describe("B4 — Ruta alternativa (prepayCredits / claim_lead_generation_operation)", () => {
   it("B4.1: El flujo oficial de generación usa prepay_lead_generation_multiwallet, NO prepayCredits", async () => {
-    _mcs.mockReset();
+    mcs.mockReset();
     const emptyMockServer = {
       from: vi.fn().mockImplementation((table: string) => {
         if (table === "lead_generation_results") {
@@ -1408,8 +1408,8 @@ describe("B4 — Ruta alternativa (prepayCredits / claim_lead_generation_operati
         return { ...baseQueryBuilder };
       }),
     };
-    _mcs.mockImplementation(() => mockSupabaseServer);
-    _mcs.mockImplementationOnce(() => emptyMockServer);
+    mcs.mockImplementation(() => mockSupabaseServer);
+    mcs.mockImplementationOnce(() => emptyMockServer);
 
     mfs.mockResolvedValue({
       hasDebit: true,
@@ -1482,7 +1482,7 @@ describe("B4 — Ruta alternativa (prepayCredits / claim_lead_generation_operati
   });
 
   it("B4.2: La función prepayCredits (único monedero) no es llamada por el flujo oficial", async () => {
-    _mcs.mockReset();
+    mcs.mockReset();
     const emptyMockServer = {
       from: vi.fn().mockImplementation((table: string) => {
         if (table === "lead_generation_results") {
@@ -1491,8 +1491,8 @@ describe("B4 — Ruta alternativa (prepayCredits / claim_lead_generation_operati
         return { ...baseQueryBuilder };
       }),
     };
-    _mcs.mockImplementation(() => mockSupabaseServer);
-    _mcs.mockImplementationOnce(() => emptyMockServer);
+    mcs.mockImplementation(() => mockSupabaseServer);
+    mcs.mockImplementationOnce(() => emptyMockServer);
 
     mfs.mockResolvedValue({
       hasDebit: true,
@@ -1558,7 +1558,7 @@ describe("B4 — Ruta alternativa (prepayCredits / claim_lead_generation_operati
   });
 
   it("B4.3: Prepago multi-cartera distribuye entre Personal, Workspace y Organización", async () => {
-    _mcs.mockReset();
+    mcs.mockReset();
     const emptyMockServer = {
       from: vi.fn().mockImplementation((table: string) => {
         if (table === "lead_generation_results") {
@@ -1567,8 +1567,8 @@ describe("B4 — Ruta alternativa (prepayCredits / claim_lead_generation_operati
         return { ...baseQueryBuilder };
       }),
     };
-    _mcs.mockImplementation(() => mockSupabaseServer);
-    _mcs.mockImplementationOnce(() => emptyMockServer);
+    mcs.mockImplementation(() => mockSupabaseServer);
+    mcs.mockImplementationOnce(() => emptyMockServer);
 
     md.mockResolvedValue(
       Array.from({ length: 10 }, (_, i) => ({

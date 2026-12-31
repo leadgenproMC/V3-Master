@@ -20,7 +20,10 @@ export async function GET(
   { params }: StrategyResultRouteContext
 ) {
   try {
-    const { workspaceId } = await getServerContext();
+    const {
+      workspaceId,
+      userId,
+    } = await getServerContext();
 
     const { strategyResultId } = await params;
 
@@ -40,6 +43,7 @@ export async function GET(
 
     const view = await getStrategyResultApplication({
       workspaceId,
+      userId,
       strategyResultId: parsedId.data,
     });
 

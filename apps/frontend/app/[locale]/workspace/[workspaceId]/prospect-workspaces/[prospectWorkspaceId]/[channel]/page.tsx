@@ -13,7 +13,7 @@ import { getUser } from "@/core/auth/server/get-user";
 import {
   getProspectWorkspaceApplication,
 } from "@/features/prospect-workspace/application/get-prospect-workspace.application";
-import ProspectStrategyPanel from "@/features/prospect-workspace/components/ProspectStrategyPanel";
+import ProspectStrategyPanelWrapper from "@/features/prospect-workspace/components/ProspectStrategyPanelWrapper";
 
 interface ChannelPageProps {
   params: Promise<{
@@ -225,7 +225,7 @@ export default async function ProspectChannelPage({
               Definir estrategia
             </h2>
 
-            <ProspectStrategyPanel
+            <ProspectStrategyPanelWrapper
               workspaceId={resolvedWorkspaceId}
               prospectWorkspaceId={prospectWorkspaceId}
               locale={locale}

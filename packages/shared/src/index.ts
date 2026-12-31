@@ -5,4 +5,6 @@ export * from "./lead.enums";
 export * from "./lead.constants";
 export * from "./credit.types";
 export * from "./workspace.types";
+export * from "./ai-context.types";
 export { Email } from "./primitives/Email";
+export * from "./ai-conversation.types";

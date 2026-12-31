@@ -122,6 +122,7 @@ export async function createStrategyResult(
 
 export async function getStrategyResultById(
   workspaceId: string,
+  userId: string,
   strategyResultId: string
 ): Promise<StrategyResult | null> {
   const supabase = await createSupabaseServerClient();
@@ -131,6 +132,7 @@ export async function getStrategyResultById(
   } = await supabase
     .from("workspace_members")
     .select("workspace_id")
+    .eq("user_id", userId)
     .eq("workspace_id", workspaceId)
     .single();
 

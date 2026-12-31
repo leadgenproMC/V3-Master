@@ -71,6 +71,51 @@ export async function getWorkspaceCampaigns(
   }
 
   const {
+    data: member,
+    error: memberError,
+  } = await supabase
+    .from("workspace_members")
+    .select("workspace_id")
+    .eq("user_id", userId)
+    .eq("workspace_id", workspaceId)
+    .single();
+
+  if (memberError || !member) {
+    throw new Error("WORKSPACE_ACCESS_DENIED");
+  }
+
+  const {
+    data: workspace,
+    error: workspaceError,
+  } = await supabase
+    .from("workspaces")
+    .select("organization_id")
+    .eq("id", workspaceId)
+    .single();
+
+  if (workspaceError || !workspace) {
+    throw new Error("WORKSPACE_NOT_FOUND");
+  }
+
+  if (!workspace.organization_id) {
+    throw new Error("WORKSPACE_WITHOUT_ORGANIZATION");
+  }
+
+  const {
+    data: orgMember,
+    error: orgMemberError,
+  } = await supabase
+    .from("organization_members")
+    .select("organization_id")
+    .eq("user_id", userId)
+    .eq("organization_id", workspace.organization_id)
+    .single();
+
+  if (orgMemberError || !orgMember) {
+    throw new Error("ORGANIZATION_ACCESS_DENIED");
+  }
+
+  const {
     data,
     error,
   } = await supabase
@@ -90,6 +135,7 @@ export async function getWorkspaceCampaigns(
 
 export async function getCampaignById(
   campaignId: string,
+  workspaceId: string,
   userId: string
 ) {
   const supabase = await createSupabaseServerClient();
@@ -104,12 +150,58 @@ export async function getCampaignById(
   }
 
   const {
+    data: member,
+    error: memberError,
+  } = await supabase
+    .from("workspace_members")
+    .select("workspace_id")
+    .eq("user_id", userId)
+    .eq("workspace_id", workspaceId)
+    .single();
+
+  if (memberError || !member) {
+    throw new Error("WORKSPACE_ACCESS_DENIED");
+  }
+
+  const {
+    data: workspace,
+    error: workspaceError,
+  } = await supabase
+    .from("workspaces")
+    .select("organization_id")
+    .eq("id", workspaceId)
+    .single();
+
+  if (workspaceError || !workspace) {
+    throw new Error("WORKSPACE_NOT_FOUND");
+  }
+
+  if (!workspace.organization_id) {
+    throw new Error("WORKSPACE_WITHOUT_ORGANIZATION");
+  }
+
+  const {
+    data: orgMember,
+    error: orgMemberError,
+  } = await supabase
+    .from("organization_members")
+    .select("organization_id")
+    .eq("user_id", userId)
+    .eq("organization_id", workspace.organization_id)
+    .single();
+
+  if (orgMemberError || !orgMember) {
+    throw new Error("ORGANIZATION_ACCESS_DENIED");
+  }
+
+  const {
     data,
     error,
   } = await supabase
     .from("campaigns")
     .select("*")
     .eq("id", campaignId)
+    .eq("workspace_id", workspaceId)
     .single();
 
   if (error) {
@@ -144,6 +236,69 @@ export async function updateCampaign(
     throw new Error("UNAUTHENTICATED");
   }
 
+  const {
+    data: member,
+    error: memberError,
+  } = await supabase
+    .from("workspace_members")
+    .select("workspace_id")
+    .eq("user_id", userId)
+    .eq("workspace_id", workspaceId)
+    .single();
+
+  if (memberError || !member) {
+    throw new Error("WORKSPACE_ACCESS_DENIED");
+  }
+
+  const {
+    data: workspace,
+    error: workspaceError,
+  } = await supabase
+    .from("workspaces")
+    .select("organization_id")
+    .eq("id", workspaceId)
+    .single();
+
+  if (workspaceError || !workspace) {
+    throw new Error("WORKSPACE_NOT_FOUND");
+  }
+
+  if (!workspace.organization_id) {
+    throw new Error("WORKSPACE_WITHOUT_ORGANIZATION");
+  }
+
+  const {
+    data: orgMember,
+    error: orgMemberError,
+  } = await supabase
+    .from("organization_members")
+    .select("organization_id")
+    .eq("user_id", userId)
+    .eq("organization_id", workspace.organization_id)
+    .single();
+
+  if (orgMemberError || !orgMember) {
+    throw new Error("ORGANIZATION_ACCESS_DENIED");
+  }
+
+  const {
+    data: campaign,
+    error: campaignError,
+  } = await supabase
+    .from("campaigns")
+    .select("id, workspace_id, organization_id")
+    .eq("id", campaignId)
+    .eq("workspace_id", workspaceId)
+    .single();
+
+  if (campaignError || !campaign) {
+    throw new Error("CAMPAIGN_NOT_FOUND_OR_ACCESS_DENIED");
+  }
+
+  if (campaign.organization_id !== workspace.organization_id) {
+    throw new Error("CAMPAIGN_ORGANIZATION_MISMATCH");
+  }
+
   const { data, error } = await supabase.rpc(
     "update_campaign_with_calendar_activity",
     {
@@ -175,6 +330,69 @@ export async function deleteCampaign(
 
   if (userError || !user || !user.user || user.user.id !== userId) {
     throw new Error("UNAUTHENTICATED");
+  }
+
+  const {
+    data: member,
+    error: memberError,
+  } = await supabase
+    .from("workspace_members")
+    .select("workspace_id")
+    .eq("user_id", userId)
+    .eq("workspace_id", workspaceId)
+    .single();
+
+  if (memberError || !member) {
+    throw new Error("WORKSPACE_ACCESS_DENIED");
+  }
+
+  const {
+    data: workspace,
+    error: workspaceError,
+  } = await supabase
+    .from("workspaces")
+    .select("organization_id")
+    .eq("id", workspaceId)
+    .single();
+
+  if (workspaceError || !workspace) {
+    throw new Error("WORKSPACE_NOT_FOUND");
+  }
+
+  if (!workspace.organization_id) {
+    throw new Error("WORKSPACE_WITHOUT_ORGANIZATION");
+  }
+
+  const {
+    data: orgMember,
+    error: orgMemberError,
+  } = await supabase
+    .from("organization_members")
+    .select("organization_id")
+    .eq("user_id", userId)
+    .eq("organization_id", workspace.organization_id)
+    .single();
+
+  if (orgMemberError || !orgMember) {
+    throw new Error("ORGANIZATION_ACCESS_DENIED");
+  }
+
+  const {
+    data: campaign,
+    error: campaignError,
+  } = await supabase
+    .from("campaigns")
+    .select("id, workspace_id, organization_id")
+    .eq("id", campaignId)
+    .eq("workspace_id", workspaceId)
+    .single();
+
+  if (campaignError || !campaign) {
+    throw new Error("CAMPAIGN_NOT_FOUND_OR_ACCESS_DENIED");
+  }
+
+  if (campaign.organization_id !== workspace.organization_id) {
+    throw new Error("CAMPAIGN_ORGANIZATION_MISMATCH");
   }
 
   const { data, error } = await supabase.rpc(

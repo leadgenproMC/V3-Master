@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface WorkspaceContext {
   workspaceId: string;
@@ -8,7 +8,7 @@ export interface WorkspaceContext {
 }
 
 async function defaultSupabaseClient(): Promise<SupabaseClient> {
-  return createSupabaseAdmin();
+  return createSupabaseServerClient();
 }
 
 export async function getWorkspaceContext(
@@ -16,6 +16,10 @@ export async function getWorkspaceContext(
   workspaceId?: string,
   supabase?: SupabaseClient,
 ): Promise<WorkspaceContext> {
+  if (!userId || !userId.trim()) {
+    throw new Error("USER_ID_REQUIRED");
+  }
+
   const client = supabase ?? (await defaultSupabaseClient());
 
   let query = client

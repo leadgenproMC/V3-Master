@@ -54,7 +54,8 @@ export class EmailCampaignService {
       {
         ...campaign,
         userId: params.userId,
-      }
+      },
+      undefined
     );
 
     return campaign;
@@ -62,21 +63,29 @@ export class EmailCampaignService {
   }
 
   async getCampaign(
-    campaignId: string
+    campaignId: string,
+    workspaceId: string,
+    userId: string
   ) {
 
     return getEmailCampaignById(
-      campaignId
+      campaignId,
+      workspaceId,
+      userId,
+      undefined
     );
 
   }
 
   async getWorkspaceCampaigns(
-    workspaceId: string
+    workspaceId: string,
+    userId: string
   ) {
 
     return getWorkspaceEmailCampaigns(
-      workspaceId
+      workspaceId,
+      userId,
+      undefined
     );
 
   }

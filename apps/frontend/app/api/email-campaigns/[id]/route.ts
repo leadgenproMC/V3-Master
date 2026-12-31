@@ -24,7 +24,11 @@ export async function GET(
     } = await context.params;
 
     const campaign =
-      await getEmailCampaignById(id);
+      await getEmailCampaignById(
+        id,
+        serverContext.workspaceId,
+        serverContext.userId
+      );
 
     if (
       !campaign ||
@@ -80,7 +84,11 @@ export async function PATCH(
     } = await context.params;
 
     const existingCampaign =
-      await getEmailCampaignById(id);
+      await getEmailCampaignById(
+        id,
+        serverContext.workspaceId,
+        serverContext.userId
+      );
 
     if (
       !existingCampaign ||
@@ -105,7 +113,8 @@ export async function PATCH(
         id,
         serverContext.workspaceId,
         serverContext.userId,
-        body
+        body,
+        undefined
       );
 
     return Response.json({
@@ -147,7 +156,11 @@ export async function DELETE(
     } = await context.params;
 
     const existingCampaign =
-      await getEmailCampaignById(id);
+      await getEmailCampaignById(
+        id,
+        serverContext.workspaceId,
+        serverContext.userId
+      );
 
     if (
       !existingCampaign ||
@@ -167,7 +180,8 @@ export async function DELETE(
     const deleted = await deleteEmailCampaign(
       id,
       serverContext.workspaceId,
-      serverContext.userId
+      serverContext.userId,
+      undefined
     );
 
     if (!deleted) {

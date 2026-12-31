@@ -38,21 +38,27 @@ class EmailMarketingService {
   }
 
   async getCampaign(
-    campaignId: string
+    campaignId: string,
+    workspaceId: string,
+    userId: string
   ) {
 
     return emailCampaignService.getCampaign(
-      campaignId
+      campaignId,
+      workspaceId,
+      userId
     );
 
   }
 
   async getWorkspaceCampaigns(
-    workspaceId: string
+    workspaceId: string,
+    userId: string
   ) {
 
     return emailCampaignService.getWorkspaceCampaigns(
-      workspaceId
+      workspaceId,
+      userId
     );
 
   }

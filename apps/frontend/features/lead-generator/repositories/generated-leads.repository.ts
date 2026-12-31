@@ -47,9 +47,10 @@ export async function getRecentGeneratedLeads(
   const { data, error } = await supabase
     .from("prospect_leads")
     .select(
-      "id, workspace_id, niche, company_name, contact_name, location, website, email, phone, status, qualification, created_at",
+      "id, workspace_id, niche, company_name, contact_name, location, website, email, phone, status, qualification, created_at, lead_generation_results!inner(status)",
     )
     .eq("workspace_id", workspaceId)
+    .eq("lead_generation_results.status", "delivered")
     .gte("created_at", cutoff)
     .order("created_at", { ascending: false });
 
@@ -57,7 +58,7 @@ export async function getRecentGeneratedLeads(
     throw error;
   }
 
-  return (data ?? []).map((row: { id: string; workspace_id: string; niche: string | null; company_name: string | null; contact_name: string | null; location: string | null; website: string | null; email: string | null; phone: string | null; status: string | null; qualification: string | null; created_at: string }) => ({
+  return (data ?? []).map((row: { id: string; workspace_id: string; niche: string | null; company_name: string | null; contact_name: string | null; location: string | null; website: string | null; email: string | null; phone: string | null; status: string | null; qualification: string | null; created_at: string; lead_generation_results?: { status: string } | null }) => ({
     id: row.id,
     workspaceId: row.workspace_id,
     niche: row.niche ?? null,

@@ -168,7 +168,7 @@ export async function getCampaignById(
 ): Promise<Campaign | null> {
   try {
     const campaign =
-      await getCampaignByIdRepository(campaignId, userId);
+      await getCampaignByIdRepository(campaignId, workspaceId, userId);
 
     if (
       !campaign ||

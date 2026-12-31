@@ -4,8 +4,8 @@ import {
 
 
 import {
-  createProspectWorkspaceService,
-} from "@/features/prospect-workspace/services/create-prospect-workspace.service";
+  createProspectWorkspaceApplication,
+} from "@/features/prospect-workspace/application/create-prospect-workspace.application";
 
 import {
   createProspectWorkspaceSchema,
@@ -31,12 +31,18 @@ export async function POST(
       createProspectWorkspaceSchema.parse(body);
 
     const result =
-      await createProspectWorkspaceService(
+      await createProspectWorkspaceApplication({
         workspaceId,
         leadId,
-        userId
-      );
-
+        userId,
+      });
+    if (
+      !result ||
+      result.workspaceId !== workspaceId ||
+      result.id !== leadId
+    ) {
+      throw new Error("PROSPECT_WORKSPACE_IDENTITY_INVALID");
+    }
 
     return Response.json({
 

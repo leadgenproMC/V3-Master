@@ -1,32 +1,15 @@
 import {
-  createProspectWorkspace,
-} from "@/core/repositories/prospect-workspaces.repository";
-
-import {
-  getLeadApplication,
-} from "@/features/lead-finder/application/get-lead.application";
-
+  createProspectWorkspaceApplication,
+} from "@/features/prospect-workspace/application/create-prospect-workspace.application";
 
 export async function createProspectWorkspaceService(
-  workspaceId:string,
-  leadId:string,
-  userId:string
-){
-
-  const lead = await getLeadApplication({
+  workspaceId: string,
+  leadId: string,
+  userId: string
+) {
+  return createProspectWorkspaceApplication({
     workspaceId,
     leadId,
     userId,
   });
-
-  if (!lead) {
-    throw new Error("LEAD_NOT_FOUND");
-  }
-
-  return createProspectWorkspace(
-    workspaceId,
-    leadId,
-    userId
-  );
-
 }

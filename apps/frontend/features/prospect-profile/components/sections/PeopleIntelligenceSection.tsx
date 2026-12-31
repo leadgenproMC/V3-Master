@@ -17,11 +17,13 @@ export function PeopleIntelligenceSection({
   dictionary,
   lead,
   workspaceId,
+  locale,
 }: {
   profileData: any;
   dictionary: any;
   lead: any;
   workspaceId: string;
+  locale: string;
 }) {
   const dm = profileData.decisionMaker;
   const gk = profileData.gatekeeper;
@@ -117,11 +119,10 @@ export function PeopleIntelligenceSection({
         <AIConversation
           leadId={lead.id}
           workspaceId={workspaceId}
+          language={locale}
           title={dictionary.aiButton}
           description={dictionary.peopleIntelligenceDesc}
-          text={
-            "Pregunta a la IA sobre los decisores, gatekeepers y el mapa de influencia de esta empresa."
-          }
+          text={dictionary.peopleIntelligenceAiText}
         />
       }
     />

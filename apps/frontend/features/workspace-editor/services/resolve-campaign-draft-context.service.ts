@@ -34,6 +34,7 @@ export async function resolveCampaignDraftContextService({
     }),
     getStrategyResultApplication({
       workspaceId: authenticatedWorkspaceId,
+      userId,
       strategyResultId: draftContext.strategyResultId,
     }),
   ]);

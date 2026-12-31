@@ -23,6 +23,7 @@ export async function selectStrategyOptionService(
 ): Promise<SelectedStrategyOption> {
   const strategyResult = await getStrategyResultById(
     input.workspaceId,
+    input.userId,
     input.strategyResultId
   );
 

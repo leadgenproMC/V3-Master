@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 import type { AnalyzeRequest } from "../contracts/analyze.contract";
+import type { User } from "@supabase/supabase-js";
+import type { ServerSupabaseClient } from "@/lib/supabase/server";
 
 // Mocks de dependencias externas
 vi.mock("@/core/billing/services/billing-entitlements.service", () => ({
@@ -36,26 +38,32 @@ const mockFetch = vi.fn();
 beforeEach(() => {
   vi.resetAllMocks();
 
-  mockGetUser.mockResolvedValue({ id: "user-1" });
-  mockCreateSupabaseServerClient.mockReturnValue({
-    auth: {
-      getSession: vi.fn().mockResolvedValue({
-        data: {
-          session: {
-            access_token: "test-access-token-123",
-            user: { id: "user-1" },
-          },
+  mockGetUser.mockResolvedValue({ id: "user-1" } as User);
+  mockCreateSupabaseServerClient.mockReturnValue(
+    Promise.resolve(
+      {
+        auth: {
+          getSession: vi.fn().mockResolvedValue({
+            data: {
+              session: {
+                access_token: "test-access-token-123",
+                user: { id: "user-1" },
+              },
+            },
+          }),
         },
-      }),
-    },
-  });
+      } as unknown as ServerSupabaseClient),
+  );
   mockGetWorkspacePlanAndFeatures.mockResolvedValue({
+    plan: "free",
     features: ["ai.generate"],
   });
   mockGetWorkspaceTenantInfo.mockResolvedValue({
     tenantType: "b2c",
     ownerType: "personal",
     ownerId: "user-1",
+    ownerName: "",
+    creditPoolType: "personal",
   });
   mockFetch.mockResolvedValue(
     new Response(
@@ -74,9 +82,9 @@ afterEach(() => {
 describe("ai-engine.server.ts — cierre del bypass Ollama", () => {
   describe("P-01 — getProvider devuelve exclusivamente HttpAIProvider", () => {
     it("el módulo se carga sin importar OllamaProvider", async () => {
-      const module = await import("./ai-engine.server");
-      expect(module.analyzeWithAIEngineServer).toBeDefined();
-      expect(module.AIEngineError).toBeDefined();
+      const aiEngineModule = await import("./ai-engine.server");
+      expect(aiEngineModule.analyzeWithAIEngineServer).toBeDefined();
+      expect(aiEngineModule.AIEngineError).toBeDefined();
     });
   });
 
@@ -306,8 +314,12 @@ describe("ai-engine.server.ts — cierre del bypass Ollama", () => {
       ).rejects.toThrow();
 
       expect(error).toBeInstanceOf(Error);
-      expect((error as any).code).toBe("AI_DISCOVERY_ANALYSIS_INVALID_RESPONSE");
-      expect((error as any).status).toBe(502);
+      expect((error as unknown as { code: string; status: number }).code).toBe(
+        "AI_DISCOVERY_ANALYSIS_INVALID_RESPONSE",
+      );
+      expect((error as unknown as { code: string; status: number }).status).toBe(
+        502,
+      );
     });
   });
 
@@ -363,6 +375,8 @@ describe("ai-engine.server.ts — cierre del bypass Ollama", () => {
         tenantType: "b2b",
         ownerType: "organization",
         ownerId: "org-1",
+        ownerName: "",
+        creditPoolType: "organization",
       });
 
       mockFetch.mockResolvedValue(

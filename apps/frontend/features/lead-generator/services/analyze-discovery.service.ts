@@ -18,6 +18,12 @@ import {
   buildProspectEvidence,
 } from "@/core/ai-engine/services/build-prospect-evidence.service";
 
+import {
+  AIContextService,
+  type RecoverAIContextInput,
+  type RecoveredAIContext,
+} from "@/core/ai-engine/persistence/service";
+
 import type {
   DiscoveryAnalysisResult,
 } from "@/core/ai-engine/contracts/discovery-analysis.contract";
@@ -75,6 +81,29 @@ export async function analyzeDiscovery(
     context.evidence = evidence;
   }
 
+  const previousContextInput: RecoverAIContextInput = {
+    workspaceId: input.workspaceId,
+    userId: authenticatedUserId,
+    domain: "lead-generator",
+    capability: "discovery_analysis",
+    limit: 1,
+  };
+
+  let previousContext: RecoveredAIContext = { records: [], total: 0 };
+
+  try {
+    const recovered = await AIContextService.recoverContext(
+      previousContextInput,
+    );
+    previousContext = recovered;
+  } catch (recoverError) {
+    previousContext = { records: [], total: 0 };
+    console.error(
+      "AI_CONTEXT_RECOVERY_FAILED",
+      recoverError instanceof Error ? recoverError.message : String(recoverError)
+    );
+  }
+
   const response: AnalyzeResponse<DiscoveryAnalysisResult> =
     await analyzeWithAIEngineServer<DiscoveryAnalysisResult>({
       workspace_id: input.workspaceId,
@@ -83,7 +112,13 @@ export async function analyzeDiscovery(
       owner_id: input.workspaceId,
       capability: "discovery_analysis",
       question,
-      context,
+      context: {
+        ...context,
+        previous_ai_context:
+          previousContext.records.length > 0
+            ? previousContext.records[0].result
+            : null,
+      },
       language: input.language ?? "es",
       messages: input.messages ?? [],
     });

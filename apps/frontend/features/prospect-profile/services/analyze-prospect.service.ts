@@ -1,9 +1,15 @@
 import { analyzeWithAIEngineServer } from "@/core/ai-engine/server/ai-engine.server";
 import { getWorkspaceTenantInfo } from "@/core/tenant/services/tenant.service";
 import { buildProspectEvidence } from "@/core/ai-engine/services/build-prospect-evidence.service";
+import {
+  AIContextService,
+  type RecoverAIContextInput,
+  type RecoveredAIContext,
+} from "@/core/ai-engine/persistence/service";
 import type {
   ProspectAnalysisResult,
 } from "@/core/ai-engine/contracts/prospect-analysis.contract";
+import { prospectAnalysisResultSchema } from "@/core/ai-engine/contracts/prospect-analysis.contract";
 import { getLeadApplication } from "@/features/lead-finder/application/get-lead.application";
 
 import type {
@@ -466,6 +472,30 @@ export async function analyzeProspect(
 
   const tenantInfo = await getWorkspaceTenantInfo(input.workspaceId);
 
+  const previousContextInput: RecoverAIContextInput = {
+    workspaceId: input.workspaceId,
+    userId: input.userId,
+    domain: "prospect-profile",
+    capability: "prospect_analysis",
+    prospectId: input.leadId,
+    limit: 1,
+  };
+
+  let previousContext: RecoveredAIContext = { records: [], total: 0 };
+
+  try {
+    const recovered = await AIContextService.recoverContext(
+      previousContextInput,
+    );
+    previousContext = recovered;
+  } catch (recoverError) {
+    previousContext = { records: [], total: 0 };
+    console.error(
+      "AI_CONTEXT_RECOVERY_FAILED",
+      recoverError instanceof Error ? recoverError.message : String(recoverError)
+    );
+  }
+
   const aiResponse =
     await analyzeWithAIEngineServer<ProspectAnalysisResult>({
       workspace_id: input.workspaceId,
@@ -477,11 +507,15 @@ export async function analyzeProspect(
       context: {
         prospect_id: lead.id,
         evidence,
+        previous_ai_context:
+          previousContext.records.length > 0
+            ? previousContext.records[0].result
+            : null,
       },
       language: input.language,
     });
 
-  const aiAnalysis = aiResponse.result;
+  const aiAnalysis = prospectAnalysisResultSchema.parse(aiResponse.result);
 
   const intelligence = lead.intelligence;
 

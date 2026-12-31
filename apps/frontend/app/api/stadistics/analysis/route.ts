@@ -15,7 +15,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    const { workspaceId } = await getServerContext();
+    const { workspaceId, userId } = await getServerContext();
     const payload: unknown = await request.json().catch(() => ({}));
     const body = isRecord(payload) ? payload : {};
     const question =
@@ -37,7 +37,7 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const period: ReportingPeriod = { from, to };
-    const readModel = await application.getOverview(workspaceId, period);
+    const readModel = await application.getOverview(workspaceId, userId, period);
     const analysis = await getStadisticsAnalysisApplication({
       workspaceId,
       readModel,

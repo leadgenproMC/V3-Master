@@ -120,6 +120,7 @@ export default function LeadProfile({
       <OpeningSection
         leadId={lead.id}
         workspaceId={workspaceId}
+        locale={locale}
         dictionary={dictionary}
       />
 
@@ -129,6 +130,7 @@ export default function LeadProfile({
         dictionary={dictionary}
         lead={lead}
         workspaceId={workspaceId}
+        locale={locale}
       />
 
       {/* AREA 2 — PEOPLE INTELLIGENCE */}
@@ -137,6 +139,7 @@ export default function LeadProfile({
         dictionary={dictionary}
         lead={lead}
         workspaceId={workspaceId}
+        locale={locale}
       />
 
       {/* AREA 3 — BUSINESS ACTIVITY */}
@@ -145,6 +148,7 @@ export default function LeadProfile({
         dictionary={dictionary}
         lead={lead}
         workspaceId={workspaceId}
+        locale={locale}
       />
 
       {/* AREA 4 — SALES INTELLIGENCE */}
@@ -153,6 +157,7 @@ export default function LeadProfile({
         dictionary={dictionary}
         lead={lead}
         workspaceId={workspaceId}
+        locale={locale}
       />
 
       {/* AI EXECUTIVE ASSESSMENT */}
@@ -162,7 +167,12 @@ export default function LeadProfile({
       />
 
       {/* FINAL SECTION — FULL-SCREEN AI CONVERSATION (CLOSING) */}
-      <ClosingSection dictionary={dictionary} />
+      <ClosingSection
+        leadId={lead.id}
+        workspaceId={workspaceId}
+        locale={locale}
+        dictionary={dictionary}
+      />
     </div>
   );
 }

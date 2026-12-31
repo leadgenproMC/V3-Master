@@ -204,17 +204,27 @@ export function SectionHeading({
 export function AIConversation({
   leadId,
   workspaceId,
-  title = "IA conversacional",
-  description = "Investiga y analiza este prospecto",
-  text = "Pregunta a la IA cualquier aspecto sobre este prospecto.",
-  buttonLabel,
+  language = "es",
+  title = "AI Assistant",
+  description = "Research and analyze this prospect",
+  text = "Ask the AI anything about this prospect.",
+  errorMessage = "Could not analyze the prospect.",
+  placeholder = "Write a question about this prospect...",
+  analyzingText = "Analyzing...",
+  sendText = "Send",
+  availableText = "AI assistant available for this prospect",
 }: {
   leadId: string;
   workspaceId: string;
+  language?: string;
   title?: string;
   description?: string;
   text?: string;
-  buttonLabel?: string;
+  errorMessage?: string;
+  placeholder?: string;
+  analyzingText?: string;
+  sendText?: string;
+  availableText?: string;
 }) {
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
@@ -237,13 +247,13 @@ export function AIConversation({
         owner_id: tenantInfo.ownerId,
         capability: "prospect_analysis",
         question: trimmedQuestion,
-        context: {},
-        language: "es",
+        context: { prospect_id: leadId },
+        language: language,
       });
       setResult(response.result);
     } catch (error) {
       console.error("PROSPECT PROFILE ANALYSIS ERROR:", error);
-      setError(error instanceof Error ? error.message : "PROSPECT_ANALYSIS_FAILED");
+      setError(error instanceof Error ? error.message : errorMessage);
     } finally {
       setLoading(false);
     }
@@ -302,7 +312,7 @@ export function AIConversation({
         )}
 
         {error && (
-          <p className="mt-4 text-sm text-red-300/80">No se pudo analizar el prospecto.</p>
+          <p className="mt-4 text-sm text-red-300/80">{errorMessage}</p>
         )}
 
         <div className="mt-4 flex flex-col gap-3">
@@ -314,7 +324,7 @@ export function AIConversation({
               if (event.key === "Enter") void handleSubmit();
             }}
             disabled={loading}
-            placeholder={buttonLabel ?? "Escribe una pregunta sobre este prospecto..."}
+            placeholder={placeholder}
             className="min-w-0 w-full rounded-lg border border-white/10 bg-black/10 px-3 py-2.5 text-sm text-white outline-none placeholder:text-white/25 focus:border-[#6000FF]/40 disabled:opacity-50"
           />
           <div className="flex justify-center">
@@ -324,13 +334,13 @@ export function AIConversation({
               disabled={loading || !question.trim()}
               className="rounded-lg border border-white/10 bg-white/[0.05] px-4 py-2.5 text-sm text-white/70 transition hover:bg-white/[0.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {loading ? "Analizando..." : "Enviar"}
+              {loading ? analyzingText : sendText}
             </button>
           </div>
         </div>
         <div className="flex items-center gap-2 text-xs text-white/30">
           <span className="h-1.5 w-1.5 rounded-full bg-[#6000FF]" />
-          IA disponible para este prospecto
+          {availableText}
         </div>
       </div>
     </div>

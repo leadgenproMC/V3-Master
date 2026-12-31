@@ -1,18 +1,12 @@
 import { NextResponse } from "next/server";
-import { ZodError } from "zod";
 
 import {
   getServerContext,
 } from "@/core/context/server-context";
 
 import {
-  analyzeWithAIEngineServer,
-} from "@/core/ai-engine/server/ai-engine.server";
-import { engineStrategyResultSchema } from "@/core/ai-engine/contracts/strategy.contract";
-
-import {
-  getProspectWorkspaceService,
-} from "@/features/prospect-workspace/services/get-prospect-workspace.service";
+  executeStrategyApplication,
+} from "@/features/strategy-ai/application/execute-strategy.application";
 
 export async function POST(req: Request) {
   try {
@@ -22,6 +16,7 @@ export async function POST(req: Request) {
     const {
       workspaceId,
       prospectWorkspaceId,
+      userInput,
     } = body;
 
     if (!workspaceId || !prospectWorkspaceId) {
@@ -37,36 +32,18 @@ export async function POST(req: Request) {
     const userId =
       context.userId;
 
-    await getProspectWorkspaceService(
-      workspaceId,
-      prospectWorkspaceId,
-      userId,
-    );
-
-    const response =
-      await analyzeWithAIEngineServer(
-        {
-          workspace_id: workspaceId,
-          tenant_type: "b2b",
-          owner_type: "organization",
-          owner_id: workspaceId,
-          capability: "strategy",
-          question:
-            "Genera una estrategia comercial para este prospecto con opciones de canal (email, whatsapp, social), objetivo, justificación, propuesta de valor y siguiente paso.",
-          context: {
-            workspace_id: workspaceId,
-            prospect_id: prospectWorkspaceId,
-          },
-        }
-      );
-
-    const validatedStrategy =
-      engineStrategyResultSchema.parse(response.result);
+    const strategyResult =
+      await executeStrategyApplication({
+        workspaceId,
+        prospectWorkspaceId,
+        userId,
+        userInput,
+      });
 
     return NextResponse.json(
       {
         ok: true,
-        strategyResult: validatedStrategy,
+        strategyResult,
       },
       {
         status: 200,
@@ -74,24 +51,7 @@ export async function POST(req: Request) {
     );
 
   } catch (error) {
-
-    if (error instanceof ZodError) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: "AI_VALIDATION_FAILED",
-        },
-        {
-          status: 502,
-        }
-      );
-    }
-
     const message = error instanceof Error ? error.message : "";
-    const isPostgrest116 =
-      error instanceof Error &&
-      "code" in error &&
-      (error as { code?: string }).code === "PGRST116";
     const status = message === "UNAUTHENTICATED"
       ? 401
       : message === "WORKSPACE_NOT_FOUND"
@@ -100,9 +60,11 @@ export async function POST(req: Request) {
           ? 404
           : message === "PROSPECT_NOT_FOUND_FOR_WORKSPACE"
             ? 404
-            : isPostgrest116
+            : message === "STRATEGY_RESULT_NOT_FOUND"
               ? 404
-              : 500;
+              : message === "STRATEGY_OPTION_NOT_FOUND"
+                ? 404
+                : 500;
 
     console.error(
       "STRATEGY GENERATION ERROR:",

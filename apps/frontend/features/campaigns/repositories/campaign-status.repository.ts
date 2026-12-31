@@ -22,6 +22,10 @@ export async function getWorkspaceCampaignStatuses(
       : null,
   });
 
+  if (authError || !user || user.id !== userId) {
+    throw new Error("UNAUTHENTICATED");
+  }
+
   const {
     data: member,
     error: memberError,
@@ -46,6 +50,37 @@ export async function getWorkspaceCampaignStatuses(
 
   if (memberError || !member) {
     throw new Error("WORKSPACE_ACCESS_DENIED");
+  }
+
+  const {
+    data: workspace,
+    error: workspaceError,
+  } = await supabase
+    .from("workspaces")
+    .select("organization_id")
+    .eq("id", workspaceId)
+    .single();
+
+  if (workspaceError || !workspace) {
+    throw new Error("WORKSPACE_NOT_FOUND");
+  }
+
+  if (!workspace.organization_id) {
+    throw new Error("WORKSPACE_WITHOUT_ORGANIZATION");
+  }
+
+  const {
+    data: orgMember,
+    error: orgMemberError,
+  } = await supabase
+    .from("organization_members")
+    .select("organization_id")
+    .eq("user_id", userId)
+    .eq("organization_id", workspace.organization_id)
+    .single();
+
+  if (orgMemberError || !orgMember) {
+    throw new Error("ORGANIZATION_ACCESS_DENIED");
   }
 
   const { data, error } = await supabase

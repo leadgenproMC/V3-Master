@@ -82,24 +82,31 @@ export async function createProspectWorkspace(
   if (!error && data) {
     return mapProspectWorkspaceCreation(data);
   }
-  // Otra petición pudo insertar la misma relación simultáneamente.
-  if (error?.code === "23505") {
-    const {
-      data: concurrentResult,
-      error: concurrentError,
-    } = await supabase
-      .from("lead_workspaces")
-      .select("workspace_id,lead_id,status,created_at")
-      .eq("workspace_id", workspaceId)
-      .eq("lead_id", leadId)
-      .maybeSingle();
-    if (concurrentError) {
-      throw concurrentError;
+  // Otra petición pudo insertar la misma relación simultáneamente, o el
+  // SELECT posterior al INSERT pudo no devolver filas (RLS, PostgREST, etc.).
+  // Intentar leer la relación existente antes de declarar fallo.
+  const {
+    data: recoveredData,
+    error: recoveredError,
+  } = await supabase
+    .from("lead_workspaces")
+    .select("workspace_id,lead_id,status,created_at")
+    .eq("workspace_id", workspaceId)
+    .eq("lead_id", leadId)
+    .maybeSingle();
+  if (recoveredError) {
+    // Si el INSERT original falló, preservar el error original como causa raíz.
+    // Solo usar el error de recuperación si el INSERT no tuvo error
+    // (caso en que el INSERT pareció éxito pero .single() no devolvió filas).
+    if (error) {
+      throw error;
     }
-    if (concurrentResult) {
-      return mapProspectWorkspaceCreation(concurrentResult);
-    }
+    throw recoveredError;
   }
+  if (recoveredData) {
+    return mapProspectWorkspaceCreation(recoveredData);
+  }
+  // Si no hay error de Supabase pero tampoco datos, el INSERT no se persistió.
   if (error) {
     throw error;
   }
@@ -201,7 +208,7 @@ export async function getActiveProspectWorkspaceCount(
     error,
   } = await client
     .from("lead_workspaces")
-    .select("id")
+    .select("lead_id")
     .eq("workspace_id", workspaceId)
     .eq("status", "active");
 

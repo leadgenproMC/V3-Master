@@ -1,4 +1,8 @@
-import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import {
+  createSupabaseServerClient,
+} from "@/lib/supabase/server";
+
+import type { ServerSupabaseClient } from "@/lib/supabase/server";
 
 import type {
   DistributionKey,
@@ -17,6 +21,7 @@ import type { StadisticsReadModel } from "../types/stadistics-read-model.types";
 export interface StadisticsRepository {
   getOverview(
     workspaceId: string,
+    userId: string,
     period: ReportingPeriod
   ): Promise<StadisticsReadModel>;
 }
@@ -193,9 +198,24 @@ function countRows(rows: readonly unknown[], field: string): number {
 export const stadisticsRepository: StadisticsRepository = {
   async getOverview(
     workspaceId: string,
+    userId: string,
     period: ReportingPeriod
   ): Promise<StadisticsReadModel> {
-    const supabase = createSupabaseAdmin();
+    const supabase = await createSupabaseServerClient();
+
+    const {
+      data: member,
+      error: memberError,
+    } = await supabase
+      .from("workspace_members")
+      .select("workspace_id")
+      .eq("user_id", userId)
+      .eq("workspace_id", workspaceId)
+      .single();
+
+    if (memberError || !member) {
+      throw new Error("WORKSPACE_ACCESS_DENIED");
+    }
 
     const [
       temporalLeadRows,

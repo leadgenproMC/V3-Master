@@ -18,11 +18,13 @@ export function BusinessActivitySection({
   dictionary,
   lead,
   workspaceId,
+  locale,
 }: {
   profileData: any;
   dictionary: any;
   lead: any;
   workspaceId: string;
+  locale: string;
 }) {
   const activities = profileData.companyActivity;
   const signals = profileData.buyingSignals;
@@ -33,15 +35,14 @@ export function BusinessActivitySection({
       <ProspectColumns
         direction="information-ai"
         ai={
-          <AIConversation
-            leadId={lead.id}
-            workspaceId={workspaceId}
-            title={dictionary.aiButton}
-            description={dictionary.companyActivityDesc}
-            text={
-              "La IA detecta cambios en la actividad de la empresa: contrataciones, expansiones, inversiones y lanzamientos."
-            }
-          />
+        <AIConversation
+          leadId={lead.id}
+          workspaceId={workspaceId}
+          language={locale}
+          title={dictionary.aiButton}
+          description={dictionary.companyActivityDesc}
+          text={dictionary.companyActivityAiText}
+        />
         }
         information={
           <div className="space-y-5">
@@ -152,30 +153,28 @@ export function BusinessActivitySection({
           </div>
         }
         ai={
-          <AIConversation
-            leadId={lead.id}
-            workspaceId={workspaceId}
-            title={dictionary.aiButton}
-            description={dictionary.buyingSignalsDesc}
-            text={
-              "Pregunta a la IA sobre las señales de compra y las oportunidades comerciales de este prospecto."
-            }
-          />
+        <AIConversation
+          leadId={lead.id}
+          workspaceId={workspaceId}
+          language={locale}
+          title={dictionary.aiButton}
+          description={dictionary.buyingSignalsDesc}
+          text={dictionary.buyingSignalsAiText}
+        />
         }
       />
 
       <ProspectColumns
         direction="information-ai"
         ai={
-          <AIConversation
-            leadId={lead.id}
-            workspaceId={workspaceId}
-            title={dictionary.aiButton}
-            description={dictionary.techSalesMarketingDesc}
-            text={
-              "La IA analiza el stack tecnológico, los proveedores, la presencia de ventas y marketing, y la competencia."
-            }
-          />
+        <AIConversation
+          leadId={lead.id}
+          workspaceId={workspaceId}
+          language={locale}
+          title={dictionary.aiButton}
+          description={dictionary.techSalesMarketingDesc}
+          text={dictionary.techSalesMarketingAiText}
+        />
         }
         information={
           <div className="space-y-5">

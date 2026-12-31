@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-import type { AnalyzeRequest } from "../../../core/ai-engine/contracts/analyze.contract";
+import type { AnalyzeRequest } from "../../../../core/ai-engine/contracts/analyze.contract";
+import type { User } from "@supabase/supabase-js";
+import type { ServerSupabaseClient } from "@/lib/supabase/server";
 
 // Mocks de dependencias externas
 vi.mock("@/core/billing/services/billing-entitlements.service", () => ({
@@ -36,26 +38,32 @@ const mockFetch = vi.fn();
 beforeEach(() => {
   vi.resetAllMocks();
 
-  mockGetUser.mockResolvedValue({ id: "user-1" });
-  mockCreateSupabaseServerClient.mockReturnValue({
-    auth: {
-      getSession: vi.fn().mockResolvedValue({
-        data: {
-          session: {
-            access_token: "test-access-token-123",
-            user: { id: "user-1" },
-          },
+  mockGetUser.mockResolvedValue({ id: "user-1" } as User);
+  mockCreateSupabaseServerClient.mockReturnValue(
+    Promise.resolve(
+      {
+        auth: {
+          getSession: vi.fn().mockResolvedValue({
+            data: {
+              session: {
+                access_token: "test-access-token-123",
+                user: { id: "user-1" },
+              },
+            },
+          }),
         },
-      }),
-    },
-  });
+      } as unknown as ServerSupabaseClient),
+  );
   mockGetWorkspacePlanAndFeatures.mockResolvedValue({
+    plan: "free",
     features: ["ai.generate"],
   });
   mockGetWorkspaceTenantInfo.mockResolvedValue({
     tenantType: "b2c",
     ownerType: "personal",
     ownerId: "user-1",
+    ownerName: "",
+    creditPoolType: "personal",
   });
   mockFetch.mockResolvedValue(
     new Response(
@@ -361,6 +369,8 @@ describe("ai-engine.server.ts — cierre del bypass Ollama", () => {
         tenantType: "b2b",
         ownerType: "organization",
         ownerId: "org-1",
+        ownerName: "",
+        creditPoolType: "organization",
       });
 
       mockFetch.mockResolvedValue(

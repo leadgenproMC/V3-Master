@@ -8,6 +8,7 @@ import {
 
 export interface GetStrategyResultServiceInput {
   workspaceId: string;
+  userId: string;
   strategyResultId: string;
 }
 
@@ -16,6 +17,7 @@ export async function getStrategyResultService(
 ): Promise<StrategyResultView | null> {
   const strategyResult = await getStrategyResultById(
     input.workspaceId,
+    input.userId,
     input.strategyResultId
   );
 

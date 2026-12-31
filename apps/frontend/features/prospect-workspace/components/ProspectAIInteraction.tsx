@@ -58,9 +58,6 @@ export default function ProspectAIInteraction({
       const response =
         await analyzeWithAIEngine<ProspectAnalysisResult>({
           workspace_id: workspaceId,
-          tenant_type: "b2b",
-          owner_type: "organization",
-          owner_id: workspaceId,
           capability: "prospect_analysis",
           question: message,
           context: {

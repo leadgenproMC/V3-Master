@@ -23,7 +23,6 @@ export interface ProspectWorkspace {
 }
 
 interface RawProspectWorkspace {
-  id: string;
   workspace_id: string;
   lead_id: string;
   status: string;
@@ -61,7 +60,7 @@ export function mapProspectWorkspace(
       : "active";
 
   return {
-    id: data.id,
+    id: data.lead_id,
     workspaceId: data.workspace_id,
     prospectId: data.lead_id,
     status: workspaceStatus,
@@ -78,5 +77,52 @@ export function mapProspectWorkspace(
       qualification: toDomainQualification(prospect.qualification),
       status: prospect.status,
     },
+  };
+}
+
+export function mapProspectWorkspaces(
+  data: RawProspectWorkspace[]
+): ProspectWorkspace[] {
+  const result: ProspectWorkspace[] = [];
+
+  for (const item of data) {
+    if (!item.prospect_leads) {
+      continue;
+    }
+
+    result.push(mapProspectWorkspace(item));
+  }
+
+  return result;
+}
+
+interface RawProspectWorkspaceCreation {
+  workspace_id: string;
+  lead_id: string;
+  status: string;
+  created_at: string;
+}
+
+interface CreationProspectWorkspaceResult {
+  id: string;
+  workspaceId: string;
+  prospectId: string;
+  status: string;
+  createdAt: string;
+}
+
+export function mapProspectWorkspaceCreation(
+  data: RawProspectWorkspaceCreation
+): CreationProspectWorkspaceResult {
+  if (!data.workspace_id || !data.lead_id || !data.status || !data.created_at) {
+    throw new Error("PROSPECT_WORKSPACE_CREATION_INVALID_DATA");
+  }
+
+  return {
+    id: data.lead_id,
+    workspaceId: data.workspace_id,
+    prospectId: data.lead_id,
+    status: data.status,
+    createdAt: data.created_at,
   };
 }

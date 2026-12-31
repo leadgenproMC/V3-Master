@@ -10,7 +10,7 @@ const application = createStadisticsApplication(stadisticsRepository);
 
 export async function GET(request: Request): Promise<Response> {
   try {
-    const { workspaceId } = await getServerContext();
+    const { workspaceId, userId } = await getServerContext();
     const url = new URL(request.url);
     const from = url.searchParams.get("from");
     const to = url.searchParams.get("to");
@@ -23,7 +23,7 @@ export async function GET(request: Request): Promise<Response> {
     }
 
     const period: ReportingPeriod = { from, to };
-    const overview = await application.getOverview(workspaceId, period);
+    const overview = await application.getOverview(workspaceId, userId, period);
 
     return Response.json({ ok: true, overview });
   } catch (error) {

@@ -18,11 +18,13 @@ export function SalesIntelligenceSection({
   dictionary,
   lead,
   workspaceId,
+  locale,
 }: {
   profileData: any;
   dictionary: any;
   lead: any;
   workspaceId: string;
+  locale: string;
 }) {
   const needs = profileData.needsOpportunities;
   const financial = profileData.financialSituation;
@@ -102,30 +104,28 @@ export function SalesIntelligenceSection({
           </div>
         }
         ai={
-          <AIConversation
-            leadId={lead.id}
-            workspaceId={workspaceId}
-            title={dictionary.aiButton}
-            description={dictionary.businessNeedsDesc}
-            text={
-              "Pregunta a la IA sobre las necesidades comerciales identificadas y el valoración de oportunidad."
-            }
-          />
+        <AIConversation
+          leadId={lead.id}
+          workspaceId={workspaceId}
+          language={locale}
+          title={dictionary.aiButton}
+          description={dictionary.businessNeedsDesc}
+          text={dictionary.businessNeedsAiText}
+        />
         }
       />
 
       <ProspectColumns
         direction="ai-information"
         ai={
-          <AIConversation
-            leadId={lead.id}
-            workspaceId={workspaceId}
-            title={dictionary.aiButton}
-            description="Situación financiera y capacidad de inversión del prospecto."
-            text={
-              "La IA analiza la situación financiera, facturación estimada, endeudamiento y capacidad de inversión del prospecto."
-            }
-          />
+        <AIConversation
+          leadId={lead.id}
+          workspaceId={workspaceId}
+          language={locale}
+          title={dictionary.aiButton}
+          description={dictionary.financialTitle}
+          text={dictionary.financialAiText}
+        />
         }
         information={
           <div className="space-y-5">
@@ -208,15 +208,14 @@ export function SalesIntelligenceSection({
       <ProspectColumns
         direction="ai-information"
         ai={
-          <AIConversation
-            leadId={lead.id}
-            workspaceId={workspaceId}
-            title={dictionary.aiButton}
-            description="Historial y momento comercial del prospecto."
-            text={
-              "La IA analiza el historial comercial, contactos anteriores y el momento adecuado para acercarse al prospecto."
-            }
-          />
+        <AIConversation
+          leadId={lead.id}
+          workspaceId={workspaceId}
+          language={locale}
+          title={dictionary.aiButton}
+          description={dictionary.commercialHistoryTitle}
+          text={dictionary.commercialHistoryAiText}
+        />
         }
         information={
           <div className="space-y-5">
@@ -271,26 +270,28 @@ export function SalesIntelligenceSection({
           </div>
         }
         ai={
-          <AIConversation
-            leadId={lead.id}
-            workspaceId={workspaceId}
-            title={dictionary.aiButton}
-            description="Análisis de timing comercial."
-            text="Pregunta a la IA sobre el mejor momento para contactar a este prospecto."
-          />
+        <AIConversation
+          leadId={lead.id}
+          workspaceId={workspaceId}
+          language={locale}
+          title={dictionary.aiButton}
+          description={dictionary.timingTitle}
+          text={dictionary.timingAiText}
+        />
         }
       />
 
       <ProspectColumns
         direction="ai-information"
         ai={
-          <AIConversation
-            leadId={lead.id}
-            workspaceId={workspaceId}
-            title={dictionary.aiButton}
-            description="Probabilidad estimada de compra."
-            text="Pregunta a la IA sobre la probabilidad de compra y los factores que la influyen."
-          />
+        <AIConversation
+          leadId={lead.id}
+          workspaceId={workspaceId}
+          language={locale}
+          title={dictionary.aiButton}
+          description={dictionary.probabilityTitle}
+          text={dictionary.probabilityAiText}
+        />
         }
         information={
           <div className="space-y-5">
@@ -330,13 +331,14 @@ export function SalesIntelligenceSection({
           </div>
         }
         ai={
-          <AIConversation
-            leadId={lead.id}
-            workspaceId={workspaceId}
-            title={dictionary.aiButton}
-            description="Accesibilidad al decisor."
-            text="Pregunta a la IA sobre cómo acceder al decisor y superar al gatekeeper."
-          />
+        <AIConversation
+          leadId={lead.id}
+          workspaceId={workspaceId}
+          language={locale}
+          title={dictionary.aiButton}
+          description={dictionary.accessibilityTitle}
+          text={dictionary.accessibilityAiText}
+        />
         }
       />
 
@@ -387,13 +389,14 @@ export function SalesIntelligenceSection({
           </div>
         }
         ai={
-          <AIConversation
-            leadId={lead.id}
-            workspaceId={workspaceId}
-            title={dictionary.aiButton}
-            description="Compatibilidad comercial."
-            text="Pregunta a la IA sobre la compatibilidad entre las necesidades del prospecto y los productos ofrecidos."
-          />
+        <AIConversation
+          leadId={lead.id}
+          workspaceId={workspaceId}
+          language={locale}
+          title={dictionary.aiButton}
+          description={dictionary.compatibilityTitle}
+          text={dictionary.compatibilityAiText}
+        />
         }
       />
     </>

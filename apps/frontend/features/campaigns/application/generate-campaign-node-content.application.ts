@@ -1,10 +1,17 @@
 import { analyzeWithAIEngineServer } from "@/core/ai-engine/server/ai-engine.server";
 import { getWorkspaceTenantInfo } from "@/core/tenant/services/tenant.service";
 import type { GeneratedContent } from "@/core/ai-engine/contracts/content-generation.contract";
+import { GeneratedContentSchema } from "@/core/ai-engine/contracts/content-generation.contract";
 import type {
   ProspectAnalysisResult,
   ProspectEvidence,
 } from "@/core/ai-engine/contracts/prospect-analysis.contract";
+import { prospectAnalysisResultSchema } from "@/core/ai-engine/contracts/prospect-analysis.contract";
+import {
+  AIContextService,
+  type RecoverAIContextInput,
+  type RecoveredAIContext,
+} from "@/core/ai-engine/persistence/service";
 import { getActiveProspectWorkspaceApplication } from "@/features/prospect-workspace/application/get-active-prospect-workspace.application";
 import type { CampaignFlow } from "../types/campaign-flow.types";
 
@@ -82,8 +89,9 @@ export async function generateCampaignNodeContentApplication({
     });
   }
 
-  const prospectAnalysis = prospect && prospectEvidence.length > 0
-    ? await analyzeWithAIEngineServer<ProspectAnalysisResult>({
+  let prospectAnalysis: ProspectAnalysisResult | null = null;
+  if (prospect && prospectEvidence.length > 0) {
+    const prospectAnalysisResponse = await analyzeWithAIEngineServer<ProspectAnalysisResult>({
         workspace_id: workspaceId,
         tenant_type: tenantInfo.tenantType,
         owner_type: tenantInfo.ownerType,
@@ -97,9 +105,34 @@ export async function generateCampaignNodeContentApplication({
         },
         language,
       })
-    : null;
+    prospectAnalysis = prospectAnalysisResultSchema.parse(prospectAnalysisResponse.result);
+  }
 
-  const response = await analyzeWithAIEngineServer<GeneratedContent>({
+  const previousContextInput: RecoverAIContextInput = {
+    workspaceId,
+    userId,
+    domain: "campaigns",
+    capability: "content_generation",
+    campaignId: flow.id,
+    limit: 1,
+  };
+
+  let previousContext: RecoveredAIContext = { records: [], total: 0 };
+
+  try {
+    const recovered = await AIContextService.recoverContext(
+      previousContextInput,
+    );
+    previousContext = recovered;
+  } catch (recoverError) {
+    previousContext = { records: [], total: 0 };
+    console.error(
+      "AI_CONTEXT_RECOVERY_FAILED",
+      recoverError instanceof Error ? recoverError.message : String(recoverError)
+    );
+  }
+
+  const contentResponse = await analyzeWithAIEngineServer<GeneratedContent>({
     workspace_id: workspaceId,
     tenant_type: tenantInfo.tenantType,
     owner_type: tenantInfo.ownerType,
@@ -138,10 +171,14 @@ export async function generateCampaignNodeContentApplication({
             qualification: prospect.qualification,
           }
         : null,
-      prospect_analysis: prospectAnalysis?.result ?? null,
+      prospect_analysis: prospectAnalysis ?? null,
+      previous_ai_context:
+        previousContext.records.length > 0
+          ? previousContext.records[0].result
+          : null,
     },
     language,
   });
 
-  return response.result;
+  return GeneratedContentSchema.parse(contentResponse.result);
 }

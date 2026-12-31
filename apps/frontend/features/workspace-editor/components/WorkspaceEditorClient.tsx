@@ -114,6 +114,7 @@ export default function WorkspaceEditorClient({
   campaignId,
   initialFlow,
   initialSelectedNodeId,
+  resolvedCampaignDraftContext,
   dictionary,
 }: WorkspaceEditorClientProps) {
   const router = useRouter();
@@ -839,6 +840,12 @@ export default function WorkspaceEditorClient({
             description: flow.description,
             channel: flow.channel,
             flow,
+            ...(resolvedCampaignDraftContext && {
+              sourceProspectWorkspaceId: resolvedCampaignDraftContext.prospectWorkspaceId,
+              leadId: resolvedCampaignDraftContext.leadId,
+              strategyResultId: resolvedCampaignDraftContext.strategyResultId,
+              strategyOptionId: resolvedCampaignDraftContext.strategyOptionId,
+            }),
           }),
         }
       );
@@ -886,6 +893,7 @@ export default function WorkspaceEditorClient({
     flow,
     isSaving,
     locale,
+    resolvedCampaignDraftContext,
     router,
     selectedNodeId,
     workspaceId,
@@ -906,6 +914,14 @@ export default function WorkspaceEditorClient({
           flow,
           nodeId,
           instruction,
+          ...(resolvedCampaignDraftContext && {
+            workspaceId: resolvedCampaignDraftContext.workspaceId,
+            prospectWorkspaceId: resolvedCampaignDraftContext.prospectWorkspaceId,
+            leadId: resolvedCampaignDraftContext.leadId,
+            strategyResultId: resolvedCampaignDraftContext.strategyResultId,
+            strategyOptionId: resolvedCampaignDraftContext.strategyOptionId,
+            channel: resolvedCampaignDraftContext.channel,
+          }),
         }),
       }
     );

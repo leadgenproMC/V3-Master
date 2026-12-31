@@ -149,6 +149,7 @@ export function createStadisticsApplication(repository: StadisticsRepository) {
   return {
     getOverview(
       workspaceId: string,
+      userId: string,
       period: ReportingPeriod
     ): Promise<StadisticsReadModel> {
       const from = parseIsoEndpoint(period.from);
@@ -158,7 +159,7 @@ export function createStadisticsApplication(repository: StadisticsRepository) {
         throw new InvalidReportingPeriodError();
       }
 
-      return repository.getOverview(workspaceId, period);
+      return repository.getOverview(workspaceId, userId, period);
     },
   };
 }

@@ -1,4 +1,8 @@
-import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import {
+  createSupabaseServerClient,
+} from "@/lib/supabase/server";
+
+import type { ServerSupabaseClient } from "@/lib/supabase/server";
 
 export interface CreateEmailCampaignRepositoryInput {
   id: string;
@@ -13,10 +17,35 @@ export interface CreateEmailCampaignRepositoryInput {
   createdAt: string;
 }
 
+async function validateWorkspaceMembership(
+  supabase: ServerSupabaseClient,
+  workspaceId: string,
+  userId: string,
+): Promise<void> {
+  const {
+    data: member,
+    error: memberError,
+  } = await supabase
+    .from("workspace_members")
+    .select("workspace_id")
+    .eq("user_id", userId)
+    .eq("workspace_id", workspaceId)
+    .single();
+
+  if (memberError || !member) {
+    throw new Error("WORKSPACE_ACCESS_DENIED");
+  }
+}
+
 export async function createEmailCampaign(
-  campaign: CreateEmailCampaignRepositoryInput
+  campaign: CreateEmailCampaignRepositoryInput,
+  supabase?: ServerSupabaseClient
 ) {
-  const { data, error } = await createSupabaseAdmin().rpc(
+  const client = supabase ?? (await createSupabaseServerClient());
+
+  await validateWorkspaceMembership(client, campaign.workspaceId, campaign.userId);
+
+  const { data, error } = await client.rpc(
     "create_email_campaign_with_calendar_activity",
     {
       p_email_campaign_id: campaign.id,
@@ -40,12 +69,18 @@ export async function createEmailCampaign(
 }
 
 export async function getWorkspaceEmailCampaigns(
-  workspaceId: string
+  workspaceId: string,
+  userId: string,
+  supabase?: ServerSupabaseClient
 ) {
+  const client = supabase ?? (await createSupabaseServerClient());
+
+  await validateWorkspaceMembership(client, workspaceId, userId);
+
   const {
     data,
     error,
-  } = await createSupabaseAdmin()
+  } = await client
     .from("email_campaigns")
     .select("*")
     .eq("workspace_id", workspaceId)
@@ -61,15 +96,23 @@ export async function getWorkspaceEmailCampaigns(
 }
 
 export async function getEmailCampaignById(
-  campaignId: string
+  campaignId: string,
+  workspaceId: string,
+  userId: string,
+  supabase?: ServerSupabaseClient
 ) {
+  const client = supabase ?? (await createSupabaseServerClient());
+
+  await validateWorkspaceMembership(client, workspaceId, userId);
+
   const {
     data,
     error,
-  } = await createSupabaseAdmin()
+  } = await client
     .from("email_campaigns")
     .select("*")
     .eq("id", campaignId)
+    .eq("workspace_id", workspaceId)
     .single();
 
   if (error) {
@@ -89,9 +132,14 @@ export async function updateEmailCampaign(
     html?: string;
     audience?: string;
     status?: string;
-  }
+  },
+  supabase?: ServerSupabaseClient
 ) {
-  const { data, error } = await createSupabaseAdmin().rpc(
+  const client = supabase ?? (await createSupabaseServerClient());
+
+  await validateWorkspaceMembership(client, workspaceId, userId);
+
+  const { data, error } = await client.rpc(
     "update_email_campaign_with_calendar_activity",
     {
       p_email_campaign_id: campaignId,
@@ -111,9 +159,14 @@ export async function updateEmailCampaign(
 export async function deleteEmailCampaign(
   campaignId: string,
   workspaceId: string,
-  userId: string
+  userId: string,
+  supabase?: ServerSupabaseClient
 ): Promise<boolean> {
-  const { data, error } = await createSupabaseAdmin().rpc(
+  const client = supabase ?? (await createSupabaseServerClient());
+
+  await validateWorkspaceMembership(client, workspaceId, userId);
+
+  const { data, error } = await client.rpc(
     "delete_email_campaign_with_calendar_activity",
     {
       p_email_campaign_id: campaignId,
@@ -130,12 +183,20 @@ export async function deleteEmailCampaign(
 }
 
 export async function getEmailCampaignByCampaignId(
-  campaignId: string
+  campaignId: string,
+  workspaceId: string,
+  userId: string,
+  supabase?: ServerSupabaseClient
 ) {
-  const { data, error } = await createSupabaseAdmin()
+  const client = supabase ?? (await createSupabaseServerClient());
+
+  await validateWorkspaceMembership(client, workspaceId, userId);
+
+  const { data, error } = await client
     .from("email_campaigns")
     .select("*")
     .eq("campaign_id", campaignId)
+    .eq("workspace_id", workspaceId)
     .maybeSingle();
 
   if (error) throw error;

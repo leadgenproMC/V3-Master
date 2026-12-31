@@ -2,9 +2,17 @@
 
 import { Zap } from "lucide-react";
 
+import { AIConversation } from "../base";
+
 export function ClosingSection({
+  leadId,
+  workspaceId,
+  locale,
   dictionary,
 }: {
+  leadId: string;
+  workspaceId: string;
+  locale: string;
   dictionary: any;
 }) {
   return (
@@ -27,21 +35,19 @@ export function ClosingSection({
           </div>
           <div className="rounded-xl border border-[#6000FF]/15 bg-[#6000FF]/[0.035] p-5 sm:p-6">
             <p className="text-sm leading-6 text-white/55">{dictionary.closingText}</p>
-            <div className="mt-5 flex flex-col gap-3">
-              <input
-                type="text"
-                className="min-w-0 w-full rounded-lg border border-white/10 bg-black/10 px-3 py-2.5 text-sm text-white outline-none placeholder:text-white/25 focus:border-[#6000FF]/40"
-                placeholder={dictionary.aiButton}
-              />
-              <div className="flex justify-center">
-                <button
-                  type="button"
-                  className="rounded-lg border border-white/10 bg-white/[0.05] px-4 py-2.5 text-sm text-white/70 transition hover:bg-white/[0.08] hover:text-white"
-                >
-                  {dictionary.aiButton}
-                </button>
-              </div>
-            </div>
+            <AIConversation
+              leadId={leadId}
+              workspaceId={workspaceId}
+              language={locale}
+              title={dictionary.aiButton}
+              description={dictionary.closingDesc}
+              text={dictionary.closingText}
+              errorMessage={dictionary.aiError}
+              placeholder={dictionary.aiPlaceholder}
+              analyzingText={dictionary.aiAnalyzing}
+              sendText={dictionary.aiSend}
+              availableText={dictionary.aiAvailable}
+            />
           </div>
         </div>
       </div>

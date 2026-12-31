@@ -1,54 +1,21 @@
 "use client";
+import { useState } from "react";
 
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-
-import {
-  Mail,
-  MessageCircle,
-  Share2,
-  Building2,
-  Clock,
-} from "lucide-react";
 
 import type {
   ProspectWorkspace,
 } from "../mappers/prospect-workspace.mapper";
 
 import ProspectAIInteraction from "./ProspectAIInteraction";
+import ChannelSelector from "./ChannelSelector";
+import ProspectStrategyPanel from "./ProspectStrategyPanel";
 
 interface ProspectWorkspaceClientProps {
   workspace: ProspectWorkspace;
   locale: string;
 }
-
-const channels = [
-  {
-    id: "email",
-    title: "Email Marketing",
-    description: "Crea una estrategia de contacto por email.",
-    icon: Mail,
-  },
-  {
-    id: "whatsapp",
-    title: "WhatsApp",
-    description: "Prepara una secuencia de contacto directa.",
-    icon: MessageCircle,
-  },
-  {
-    id: "social",
-    title: "Redes Sociales",
-    description: "Elige la red y diseña tu interacción.",
-    icon: Share2,
-  },
-];
-
-const aiPrompts = [
-  "¿Cuál es el mejor canal para contactar con este prospecto?",
-  "¿Por qué este prospecto tiene este nivel de oportunidad?",
-  "¿Qué propuesta de valor debería ofrecer?",
-  "¿Quiénes son las personas clave para contactar?",
-];
 
 export default function ProspectWorkspaceClient({
   workspace,
@@ -56,10 +23,11 @@ export default function ProspectWorkspaceClient({
 }: ProspectWorkspaceClientProps) {
   const prospect = workspace.prospect;
 
-  const hasContactData =
-    Boolean(prospect.website) ||
-    Boolean(prospect.email) ||
-    Boolean(prospect.phone);
+  const [selectedChannel, setSelectedChannel] = useState<string | null>(null);
+  const [strategySelection, setStrategySelection] = useState<{
+    strategyResultId: string;
+    strategyOptionId: string;
+  } | null>(null);
 
   return (
     <main className="min-h-full px-6 py-8 text-white">
@@ -117,6 +85,7 @@ export default function ProspectWorkspaceClient({
           </div>
         </section>
 
+        {/* Contenedor 1: IA Conversacional - ancho completo, primero, disponible inmediatamente */}
         <section className="mb-8 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
           <p className="text-xs uppercase tracking-[0.16em] text-white/35">
             Asistente IA
@@ -128,120 +97,66 @@ export default function ProspectWorkspaceClient({
             workspaceId={workspace.workspaceId}
             prospectId={prospect.id}
             section="profile"
-            prompts={aiPrompts}
+            prompts={[
+              "¿Cuál es el mejor canal para contactar con este prospecto?",
+              "¿Por qué este prospecto tiene este nivel de oportunidad?",
+              "¿Qué propuesta de valor debería ofrecer?",
+              "¿Quiénes son las personas clave para contactar?",
+            ]}
           />
         </section>
 
+        {/* Contenedor 2: Selección de canal - tres columnas, debajo de la IA */}
         <section className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-lg font-medium">
-                Elige cómo quieres contactar
-              </h2>
-              <p className="mt-1 text-sm text-white/40">
-                Puedes cambiar de canal en cualquier momento.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {channels.map((channel) => {
-              const Icon = channel.icon;
-
-              const href =
-                `/${locale}/workspace/${workspace.workspaceId}/prospect-workspaces/${workspace.id}/${channel.id}`;
-
-              return (
-                <Link
-                  key={channel.id}
-                  href={href}
-                  className="
-                    group
-                    block
-                    rounded-2xl
-                    border
-                    border-white/10
-                    bg-white/[0.025]
-                    p-5
-                    text-left
-                    transition
-                    hover:border-white/20
-                    hover:bg-white/[0.05]
-                  "
-                >
-                  <Icon
-                    size={21}
-                    strokeWidth={1.5}
-                    className="text-white/65"
-                  />
-
-                  <h3 className="mt-5 text-sm font-medium text-white">
-                    {channel.title}
-                  </h3>
-
-                  <p className="mt-2 text-xs leading-5 text-white/40">
-                    {channel.description}
-                  </p>
-
-                  <span className="mt-5 inline-block text-xs text-white/35 transition group-hover:text-white/65">
-                    Comenzar →
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
+          <ChannelSelector
+            workspaceId={workspace.workspaceId}
+            prospectWorkspaceId={workspace.id}
+            locale={locale}
+            selectedChannel={selectedChannel}
+            onChannelSelect={setSelectedChannel}
+          />
         </section>
 
-        {hasContactData && (
-          <section className="mb-8 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-            <p className="text-xs uppercase tracking-[0.16em] text-white/35">
-              Datos de contacto
-            </p>
+        {/* Preparación estratégica - disponible tras seleccionar canal */}
+        {selectedChannel && (
+          <>
+            <section className="mb-8">
+              <ProspectStrategyPanel
+                workspaceId={workspace.workspaceId}
+                prospectWorkspaceId={workspace.id}
+                locale={locale}
+                onStrategySelected={(selection) => {
+                  setStrategySelection({
+                    strategyResultId: selection.strategyResultId,
+                    strategyOptionId: selection.strategyOptionId,
+                  });
+                }}
+              />
+            </section>
 
-            <div className="mt-4 grid gap-3 md:grid-cols-3">
-              {prospect.website && (
-                <div className="flex items-center gap-3">
-                  <Building2 size={16} className="text-white/40" />
-                  <div>
-                    <p className="text-[10px] uppercase tracking-[0.1em] text-white/35">
-                      Sitio web
-                    </p>
-                    <p className="text-sm text-white/70 break-all">
-                      {prospect.website}
-                    </p>
-                  </div>
+            {strategySelection && (
+              <section className="mb-8">
+                <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
+                  <p className="text-xs uppercase tracking-[0.14em] text-white/35">
+                    Continuar
+                  </p>
+                  <h2 className="mt-2 text-lg font-medium text-white">
+                    Preparar ejecución en Workspace Editor
+                  </h2>
+                  <p className="mt-2 text-sm text-white/60">
+                    La estrategia y el canal seleccionado se conservarán al
+                    pasar al editor.
+                  </p>
+                  <Link
+                    href={`/${locale}/workspace/${workspace.workspaceId}/workspace-editor?sourceProspectWorkspaceId=${workspace.id}&strategyResultId=${strategySelection.strategyResultId}&selectedStrategyOptionId=${strategySelection.strategyOptionId}`}
+                    className="inline-flex items-center gap-2 text-sm text-[#6000FC] transition hover:text-[#6000FC]/80 underline underline-offset-4"
+                  >
+                    Abrir Workspace Editor <span className="ml-1">→</span>
+                  </Link>
                 </div>
-              )}
-
-              {prospect.email && (
-                <div className="flex items-center gap-3">
-                  <Mail size={16} className="text-white/40" />
-                  <div>
-                    <p className="text-[10px] uppercase tracking-[0.1em] text-white/35">
-                      Email
-                    </p>
-                    <p className="text-sm text-white/70">
-                      {prospect.email}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {prospect.phone && (
-                <div className="flex items-center gap-3">
-                  <Clock size={16} className="text-white/40" />
-                  <div>
-                    <p className="text-[10px] uppercase tracking-[0.1em] text-white/35">
-                      Teléfono
-                    </p>
-                    <p className="text-sm text-white/70">
-                      {prospect.phone}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>
+              </section>
+            )}
+          </>
         )}
 
         <div className="mt-8">
@@ -253,7 +168,6 @@ export default function ProspectWorkspaceClient({
             Volver a prospectos
           </Link>
         </div>
-
       </section>
     </main>
   );

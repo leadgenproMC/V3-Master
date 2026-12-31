@@ -2,6 +2,7 @@ import {
   createSupabaseAdmin,
 } from "@/lib/supabase/admin";
 
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ServerSupabaseClient } from "@/lib/supabase/server";
 
 import {
@@ -134,8 +135,14 @@ export async function getWorkspaceLeadMetrics(
   workspaceId: string,
   userId: string,
 ): Promise<LeadMetrics> {
-  const supabase = await createSupabaseAdmin();
-
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+  if (authError || !user || user.id !== userId) {
+    throw new Error("UNAUTHENTICATED");
+  }
   await validateWorkspaceMembership(supabase, workspaceId, userId);
 
   const {

@@ -17,11 +17,13 @@ export function CompanyProfileSection({
   dictionary,
   lead,
   workspaceId,
+  locale,
 }: {
   profileData: any;
   dictionary: any;
   lead: any;
   workspaceId: string;
+  locale: string;
 }) {
   const ci = profileData.companyIdentity;
 
@@ -32,11 +34,10 @@ export function CompanyProfileSection({
         <AIConversation
           leadId={lead.id}
           workspaceId={workspaceId}
+          language={locale}
           title={dictionary.aiButton}
           description={dictionary.companyProfileDesc}
-          text={
-            "La IA analizará el perfil de la empresa a partir de la información disponible."
-          }
+          text={dictionary.companyProfileAiText}
         />
       }
       information={

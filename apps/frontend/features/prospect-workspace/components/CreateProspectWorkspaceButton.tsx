@@ -72,24 +72,24 @@ export default function CreateProspectWorkspaceButton({
         );
       }
 
-      const prospectWorkspaceId =
-        data.prospectWorkspace?.id;
-
-      if (!prospectWorkspaceId) {
-        throw new Error(
-          "Prospect workspace was created but no ID was returned"
-        );
-      }
-
       const locale =
         params.locale ?? "es";
-
       const workspaceId =
         params.workspaceId;
-
       if (!workspaceId) {
         throw new Error(
           "Workspace ID is missing from the current route"
+        );
+      }
+      const prospectWorkspaceId =
+        data.prospectWorkspace?.id;
+      if (
+        !prospectWorkspaceId ||
+        prospectWorkspaceId !== leadId ||
+        data.prospectWorkspace?.workspaceId !== workspaceId
+      ) {
+        throw new Error(
+          "Prospect workspace identity is invalid"
         );
       }
 
@@ -105,12 +105,13 @@ export default function CreateProspectWorkspaceButton({
         error
       );
 
-      setError(
-        error instanceof Error
-          ? error.message
-          : "No se pudo crear el workspace del prospecto."
-      );
+      const errorMessage = error instanceof Error ? error.message : "No se pudo crear el workspace del prospecto.";
 
+      setError(
+        errorMessage === "LEAD_NOT_FOUND"
+          ? "Este prospecto no pertenece a tu workspace o no existe."
+          : errorMessage
+      );
     }
     finally {
 

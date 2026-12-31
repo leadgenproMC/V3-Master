@@ -21,7 +21,7 @@ export async function POST(
     let parentCampaign: any;
 
     if (body.campaignId) {
-      parentCampaign = await getCampaignById(body.campaignId, context.userId);
+      parentCampaign = await getCampaignById(body.campaignId, context.workspaceId, context.userId);
 
       if (
         !parentCampaign ||
@@ -51,7 +51,7 @@ export async function POST(
         audience: body.audience,
         status: "draft",
         createdAt: new Date().toISOString(),
-      });
+      }, undefined);
 
     return Response.json({
       ok: true,
@@ -89,7 +89,9 @@ export async function GET(req: Request) {
     if (campaignId) {
       const campaign =
         await getEmailCampaignByCampaignId(
-          campaignId
+          campaignId,
+          context.workspaceId,
+          context.userId
         );
 
       if (
@@ -110,7 +112,8 @@ export async function GET(req: Request) {
 
     const campaigns =
       await getWorkspaceEmailCampaigns(
-        context.workspaceId
+        context.workspaceId,
+        context.userId
       );
 
     return Response.json({

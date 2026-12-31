@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
+import os
 
 import httpx
 import pytest
@@ -9,6 +10,7 @@ from fastapi.testclient import TestClient
 
 import main
 import provider_errors
+from cloudflare_client import CloudflareAIClient, CloudflareAIError
 from provider_errors import AIProviderError, classify_provider_error
 
 # Evitar que _supabase_get falle por clave de anonimo ausente y que la
@@ -363,3 +365,128 @@ def test_error_original_se_conserva_en_cadena_de_excepciones():
         )
     assert response.status_code == 502
     assert response.json()["detail"] == "AI_PROVIDER_INVALID_RESPONSE"
+
+
+# ---------------------------------------------------------------------------
+# Pruebas de clasificación de errores de Cloudflare (provider_errors.py)
+# ---------------------------------------------------------------------------
+
+
+def test_clasifica_cloudflare_inferencia_failed():
+    exc = CloudflareAIError("Inferencia fallida en Cloudflare", "CLOUDFLARE_INFERENCE_FAILED")
+    err, status, detail = classify_provider_error(exc, "cloudflare", "@cf/zai-org/glm-4.7-flash")
+    assert err.error_type == "inference_failed"
+    assert status == 502
+    assert detail == "AI_PROVIDER_INFERENCE_FAILED"
+
+
+def test_clasifica_cloudflare_empty_response():
+    exc = CloudflareAIError("Respuesta vacía o incompatible de Cloudflare", "CLOUDFLARE_EMPTY_RESPONSE")
+    err, status, detail = classify_provider_error(exc, "cloudflare", "@cf/zai-org/glm-4.7-flash")
+    assert err.error_type == "empty_response"
+    assert status == 502
+    assert detail == "AI_PROVIDER_EMPTY_RESPONSE"
+
+
+def test_clasifica_cloudflare_invalid_json():
+    exc = CloudflareAIError("Respuesta JSON inválida de Cloudflare", "CLOUDFLARE_INVALID_JSON")
+    err, status, detail = classify_provider_error(exc, "cloudflare", "@cf/zai-org/glm-4.7-flash")
+    assert err.error_type == "invalid_response"
+    assert status == 502
+    assert detail == "AI_PROVIDER_INVALID_RESPONSE"
+
+
+# ---------------------------------------------------------------------------
+# Pruebas de cloudflare_client.chat() con respuestas mockeadas (sin red)
+# ---------------------------------------------------------------------------
+
+
+def _mock_cloudflare_http(json_data, status_code=200, raise_json_error=False):
+    response = MagicMock()
+    response.status_code = status_code
+    response.raise_for_status = MagicMock()
+    if raise_json_error:
+        response.json = MagicMock(side_effect=ValueError("Invalid JSON"))
+    else:
+        response.json = MagicMock(return_value=json_data)
+    mock_http = AsyncMock()
+    mock_http.post = AsyncMock(return_value=response)
+    mock_http.__aenter__ = AsyncMock(return_value=mock_http)
+    mock_http.__aexit__ = AsyncMock(return_value=False)
+    return mock_http
+
+
+@pytest.mark.asyncio
+async def test_cloudflare_chat_http_200_success_false():
+    env = {"CLOUDFLARE_ACCOUNT_ID": "acc", "CLOUDFLARE_API_TOKEN": "tok"}
+    with patch.dict(os.environ, env, clear=False), \
+         patch("cloudflare_client.httpx.AsyncClient", return_value=_mock_cloudflare_http({"success": False})):
+        client = CloudflareAIClient()
+        with pytest.raises(CloudflareAIError) as exc:
+            await client.chat([{"role": "user", "content": "Prueba"}])
+    assert exc.value.internal_code == "CLOUDFLARE_INFERENCE_FAILED"
+
+
+@pytest.mark.asyncio
+async def test_cloudflare_chat_http_200_success_true_empty_result():
+    env = {"CLOUDFLARE_ACCOUNT_ID": "acc", "CLOUDFLARE_API_TOKEN": "tok"}
+    with patch.dict(os.environ, env, clear=False), \
+         patch("cloudflare_client.httpx.AsyncClient", return_value=_mock_cloudflare_http({"success": True, "result": {}})):
+        client = CloudflareAIClient()
+        with pytest.raises(CloudflareAIError) as exc:
+            await client.chat([{"role": "user", "content": "Prueba"}])
+    assert exc.value.internal_code == "CLOUDFLARE_EMPTY_RESPONSE"
+
+
+@pytest.mark.asyncio
+async def test_cloudflare_chat_http_200_no_response_field():
+    env = {"CLOUDFLARE_ACCOUNT_ID": "acc", "CLOUDFLARE_API_TOKEN": "tok"}
+    with patch.dict(os.environ, env, clear=False), \
+         patch("cloudflare_client.httpx.AsyncClient", return_value=_mock_cloudflare_http({"success": True, "result": {"other": "value"}})):
+        client = CloudflareAIClient()
+        with pytest.raises(CloudflareAIError) as exc:
+            await client.chat([{"role": "user", "content": "Prueba"}])
+    assert exc.value.internal_code == "CLOUDFLARE_EMPTY_RESPONSE"
+
+
+@pytest.mark.asyncio
+async def test_cloudflare_chat_http_200_response_empty_string():
+    env = {"CLOUDFLARE_ACCOUNT_ID": "acc", "CLOUDFLARE_API_TOKEN": "tok"}
+    with patch.dict(os.environ, env, clear=False), \
+         patch("cloudflare_client.httpx.AsyncClient", return_value=_mock_cloudflare_http({"success": True, "result": {"response": "  "}})):
+        client = CloudflareAIClient()
+        with pytest.raises(CloudflareAIError) as exc:
+            await client.chat([{"role": "user", "content": "Prueba"}])
+    assert exc.value.internal_code == "CLOUDFLARE_EMPTY_RESPONSE"
+
+
+@pytest.mark.asyncio
+async def test_cloudflare_chat_http_200_response_wrong_type():
+    env = {"CLOUDFLARE_ACCOUNT_ID": "acc", "CLOUDFLARE_API_TOKEN": "tok"}
+    with patch.dict(os.environ, env, clear=False), \
+         patch("cloudflare_client.httpx.AsyncClient", return_value=_mock_cloudflare_http({"success": True, "result": {"response": 123}})):
+        client = CloudflareAIClient()
+        with pytest.raises(CloudflareAIError) as exc:
+            await client.chat([{"role": "user", "content": "Prueba"}])
+    assert exc.value.internal_code == "CLOUDFLARE_EMPTY_RESPONSE"
+
+
+@pytest.mark.asyncio
+async def test_cloudflare_chat_http_200_invalid_json():
+    env = {"CLOUDFLARE_ACCOUNT_ID": "acc", "CLOUDFLARE_API_TOKEN": "tok"}
+    with patch.dict(os.environ, env, clear=False), \
+         patch("cloudflare_client.httpx.AsyncClient", return_value=_mock_cloudflare_http(None, raise_json_error=True)):
+        client = CloudflareAIClient()
+        with pytest.raises(CloudflareAIError) as exc:
+            await client.chat([{"role": "user", "content": "Prueba"}])
+    assert exc.value.internal_code == "CLOUDFLARE_INVALID_JSON"
+
+
+@pytest.mark.asyncio
+async def test_cloudflare_chat_http_200_valid_response():
+    env = {"CLOUDFLARE_ACCOUNT_ID": "acc", "CLOUDFLARE_API_TOKEN": "tok"}
+    with patch.dict(os.environ, env, clear=False), \
+         patch("cloudflare_client.httpx.AsyncClient", return_value=_mock_cloudflare_http({"success": True, "result": {"response": "Respuesta valida"}})):
+        client = CloudflareAIClient()
+        result = await client.chat([{"role": "user", "content": "Prueba"}])
+    assert result == "Respuesta valida"

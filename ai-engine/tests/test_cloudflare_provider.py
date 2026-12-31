@@ -1,7 +1,7 @@
 import os
 from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
-from cloudflare_client import CloudflareAIClient
+from cloudflare_client import CloudflareAIClient, CloudflareAIError
 def cloudflare_env(**overrides):
     values = {
         "CLOUDFLARE_ACCOUNT_ID": "account-test",
@@ -81,8 +81,11 @@ async def test_cloudflare_rejects_unsuccessful_response():
     with patch.dict(os.environ, cloudflare_env(), clear=True):
         client = CloudflareAIClient()
         with patch("cloudflare_client.httpx.AsyncClient", return_value=mock_http):
-            with pytest.raises(RuntimeError, match="CLOUDFLARE_INFERENCE_FAILED"):
+            with pytest.raises(CloudflareAIError) as exc:
                 await client.chat([{"role": "user", "content": "Prueba"}])
+        assert exc.value.internal_code == "CLOUDFLARE_INFERENCE_FAILED"
+
+
 @pytest.mark.asyncio
 async def test_cloudflare_rejects_empty_response():
     response = MagicMock()
@@ -98,5 +101,6 @@ async def test_cloudflare_rejects_empty_response():
     with patch.dict(os.environ, cloudflare_env(), clear=True):
         client = CloudflareAIClient()
         with patch("cloudflare_client.httpx.AsyncClient", return_value=mock_http):
-            with pytest.raises(RuntimeError, match="CLOUDFLARE_EMPTY_RESPONSE"):
+            with pytest.raises(CloudflareAIError) as exc:
                 await client.chat([{"role": "user", "content": "Prueba"}])
+        assert exc.value.internal_code == "CLOUDFLARE_EMPTY_RESPONSE"

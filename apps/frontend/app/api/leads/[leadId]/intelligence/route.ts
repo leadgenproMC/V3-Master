@@ -6,6 +6,7 @@ import {
 
 import {
   analyzeWithAIEngineServer,
+  AIEngineError,
 } from "@/core/ai-engine/server/ai-engine.server";
 
 import { getLeadApplication } from "@/features/lead-finder/application/get-lead.application";
@@ -80,6 +81,17 @@ export async function POST(
     );
 
   } catch (error) {
+    if (error instanceof AIEngineError) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: error.code,
+        },
+        {
+          status: error.status,
+        }
+      );
+    }
 
     const message = error instanceof Error ? error.message : "";
     const status = message === "UNAUTHENTICATED"

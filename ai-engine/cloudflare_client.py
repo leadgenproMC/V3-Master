@@ -2,6 +2,16 @@ from __future__ import annotations
 import os
 from typing import Dict, List
 import httpx
+
+
+class CloudflareAIError(RuntimeError):
+    """Error específico del adaptador Cloudflare con código interno diferenciable."""
+
+    def __init__(self, message: str, internal_code: str) -> None:
+        super().__init__(message)
+        self.internal_code = internal_code
+
+
 class CloudflareAIClient:
     """Cliente HTTP para Cloudflare Workers AI."""
     def __init__(self) -> None:
@@ -64,11 +74,23 @@ class CloudflareAIClient:
                 json=payload,
             )
             response.raise_for_status()
-            data = response.json()
-        if not data.get("success", False):
-            raise RuntimeError("CLOUDFLARE_INFERENCE_FAILED")
+            try:
+                data = response.json()
+            except ValueError:
+                raise CloudflareAIError(
+                    "Respuesta JSON inválida de Cloudflare",
+                    "CLOUDFLARE_INVALID_JSON",
+                )
+        if not isinstance(data, dict) or not data.get("success", False):
+            raise CloudflareAIError(
+                "Inferencia fallida en Cloudflare",
+                "CLOUDFLARE_INFERENCE_FAILED",
+            )
         result = data.get("result") or {}
         content = result.get("response")
         if not isinstance(content, str) or not content.strip():
-            raise RuntimeError("CLOUDFLARE_EMPTY_RESPONSE")
+            raise CloudflareAIError(
+                "Respuesta vacía o incompatible de Cloudflare",
+                "CLOUDFLARE_EMPTY_RESPONSE",
+            )
         return content

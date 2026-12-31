@@ -3,6 +3,8 @@ from __future__ import annotations
 import httpx
 from typing import Optional, Tuple
 
+from cloudflare_client import CloudflareAIError
+
 
 class AIProviderError(Exception):
     """Error estructurado de un proveedor de IA, sin exponer secretos ni credenciales.
@@ -46,6 +48,44 @@ def classify_provider_error(
     Nunca expone tokens, claves ni valores de variables de entorno en el mensaje.
     El mensaje devuelto esta sanitizado y es seguro para registrar o devolver al cliente.
     """
+
+    if isinstance(exc, CloudflareAIError):
+        internal = exc.internal_code
+        if internal == "CLOUDFLARE_INFERENCE_FAILED":
+            err = AIProviderError(
+                f"{provider} inference failed",
+                provider,
+                model,
+                "inference_failed",
+                duration_ms=duration_ms,
+            )
+            return err, 502, "AI_PROVIDER_INFERENCE_FAILED"
+        if internal == "CLOUDFLARE_EMPTY_RESPONSE":
+            err = AIProviderError(
+                f"{provider} returned an empty or incompatible response",
+                provider,
+                model,
+                "empty_response",
+                duration_ms=duration_ms,
+            )
+            return err, 502, "AI_PROVIDER_EMPTY_RESPONSE"
+        if internal == "CLOUDFLARE_INVALID_JSON":
+            err = AIProviderError(
+                f"{provider} returned invalid JSON",
+                provider,
+                model,
+                "invalid_response",
+                duration_ms=duration_ms,
+            )
+            return err, 502, "AI_PROVIDER_INVALID_RESPONSE"
+        err = AIProviderError(
+            f"{provider} error",
+            provider,
+            model,
+            "internal",
+            duration_ms=duration_ms,
+        )
+        return err, 502, "AI_PROVIDER_REQUEST_FAILED"
 
     if isinstance(exc, httpx.HTTPStatusError):
         status = exc.response.status_code

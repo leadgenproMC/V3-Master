@@ -5,11 +5,14 @@ import json
 import os
 import time
 import uuid
+import logging
 from collections import deque
 from math import ceil
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlencode
+
+from provider_errors import classify_provider_error
 
 import httpx
 from dotenv import load_dotenv
@@ -23,6 +26,8 @@ from tavily_client import TavilyClient, TavilySearchError
 from provider_diagnostics import router as provider_diagnostics_router
 from jose import jwt, jwk
 from jose.exceptions import ExpiredSignatureError, JWTClaimsError, JOSEError
+
+_logger = logging.getLogger("leadgenpro.ai-engine")
 
 load_dotenv()
 
@@ -939,6 +944,14 @@ async def analyze(
     request: AnalyzeRequest,
     authorization: Optional[str] = Header(None),
 ) -> AnalyzeResponse:
+    # Identificador de correlacion para trazabilidad de errores del proveedor.
+    request_id = (
+        http_request.headers.get("x-request-id")
+        or http_request.headers.get("x-correlation-id")
+        or str(uuid.uuid4())
+    )
+    http_request.state.request_id = request_id
+
     # 1. Validación de Authorization
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="AI_AUTH_REQUIRED")
@@ -1003,8 +1016,58 @@ async def analyze(
     # 11. Verificación de entitlement de IA
     await _check_ai_entitlement(token, workspace_id)
 
-    # 12. Construcción del contexto de inferencia con datos autorizados
-    system_prompt = _build_system_prompt(capability, request.context, request.language, workspace_id, request.question)
+    # 12. Recuperación de contexto del prospecto cuando aplica
+    context_prospect = dict(request.context) if request.context else {}
+    prospect_id = context_prospect.get("prospect_id")
+    if prospect_id:
+        try:
+            uuid.UUID(str(prospect_id))
+        except (ValueError, TypeError):
+            raise HTTPException(status_code=400, detail="AI_PROSPECT_ID_INVALID")
+
+        lead_workspace = await _supabase_get(
+            token,
+            "lead_workspaces",
+            {
+                "select": "workspace_id,lead_id,status",
+                "workspace_id": f"eq.{workspace_id}",
+                "lead_id": f"eq.{prospect_id}",
+            },
+        )
+        if not lead_workspace:
+            raise HTTPException(status_code=404, detail="PROSPECT_NOT_FOUND_FOR_WORKSPACE")
+
+        lead_ws = lead_workspace[0]
+        if lead_ws.get("status") != "active":
+            raise HTTPException(status_code=404, detail="PROSPECT_NOT_FOUND_FOR_WORKSPACE")
+
+        prospect_rows = await _supabase_get(
+            token,
+            "prospect_leads",
+            {
+                "select": "workspace_id,company_name,niche,location,website,qualification,status",
+                "workspace_id": f"eq.{workspace_id}",
+                "id": f"eq.{prospect_id}",
+            },
+        )
+        if not prospect_rows:
+            raise HTTPException(status_code=404, detail="PROSPECT_NOT_FOUND_FOR_WORKSPACE")
+
+        prospect_data = prospect_rows[0]
+        if prospect_data.get("workspace_id") != workspace_id:
+            raise HTTPException(status_code=403, detail="WORKSPACE_ACCESS_DENIED")
+
+        context_prospect["prospect"] = {
+            "company_name": prospect_data.get("company_name"),
+            "niche": prospect_data.get("niche"),
+            "location": prospect_data.get("location"),
+            "website": prospect_data.get("website"),
+            "qualification": prospect_data.get("qualification"),
+            "status": prospect_data.get("status"),
+        }
+
+    # 13. Construcción del contexto de inferencia con datos autorizados
+    system_prompt = _build_system_prompt(capability, context_prospect, request.language, workspace_id, request.question)
 
     messages = [
         {"role": "system", "content": system_prompt},
@@ -1016,7 +1079,14 @@ async def analyze(
     if request.question and request.question.strip():
         messages.append({"role": "user", "content": request.question})
 
-    # 13. Llamada a Ollama (solo después de pasar todos los controles de autorización)
+    # 13. Llamada al proveedor de IA (solo después de pasar todos los controles de autorización)
+    if AI_PROVIDER == "cloudflare":
+        _provider_name = "cloudflare"
+        _provider_model = getattr(cloudflare, "model", "unknown") if cloudflare else "unknown"
+    else:
+        _provider_name = "ollama"
+        _provider_model = getattr(ollama, "model", "unknown") if ollama else "unknown"
+    _start_time = time.perf_counter()
     try:
         if AI_PROVIDER == "cloudflare":
             content = await cloudflare.chat(
@@ -1031,9 +1101,26 @@ async def analyze(
                 stream=False,
             )
     except Exception as exc:
+        _duration_ms = (time.perf_counter() - _start_time) * 1000.0
+        provider_error, status_code, detail_code = classify_provider_error(
+            exc, _provider_name, _provider_model, duration_ms=_duration_ms,
+        )
+        _logger.error(
+            "AI_PROVIDER_ERROR request_id=%s provider=%s model=%s error_type=%s http_status=%s duration_ms=%s message=%s",
+            request_id,
+            provider_error.provider,
+            provider_error.model,
+            provider_error.error_type,
+            provider_error.http_status,
+            round(provider_error.duration_ms, 2)
+            if provider_error.duration_ms is not None
+            else "-",
+            provider_error,
+        )
         raise HTTPException(
-            status_code=502,
-            detail="AI_PROVIDER_REQUEST_FAILED",
+            status_code=status_code,
+            detail=detail_code,
+            headers={"X-Request-Id": request_id},
         ) from exc
 
     # 14. Devolución de respuesta
